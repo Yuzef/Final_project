@@ -4,7 +4,6 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from utils.pytorch_models import TitanicMLPNet
-from sklearn.metrics import accuracy_score
 
 def set_random_seed(seed):
     np.random.seed(seed)
@@ -150,11 +149,6 @@ def train_pytorch_model(
             torch.tensor(y_valid_np, dtype=torch.long)
         )          
 
-        valid_dataloader = TensorDataset(
-            torch.tensor(X_valid_np, dtype=torch.float32),
-            torch.tensor(y_valid_np, dtype=torch.long),
-            )
-
         valid_dataloader = DataLoader(
             valid_dataset,
             batch_size=dl_cfg.dataloader_params.batch_size,
@@ -171,6 +165,9 @@ def train_pytorch_model(
         )
     
     loss_fn = build_loss(dl_cfg.loss)
+    
+    if dl_cfg.training.eval_every_n_epochs <= 0:
+        raise ValueError("eval_every_n_epochs must be greater than 0.")
 
     optimizer = build_optimizer(
         model=model,

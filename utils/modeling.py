@@ -213,8 +213,9 @@ def run_modeling(df, cfg, folds_iterator):
     Так мы не пересчитываем preprocessing лишний раз для каждой модели.
     """
     results = []
+    training_histories = []
     enabled_models = get_enabled_models(cfg)
-
+    
     for fold_data in folds_iterator(df, cfg):
         for model_cfg in enabled_models:
             
@@ -240,8 +241,6 @@ def run_modeling(df, cfg, folds_iterator):
                     y_valid=fold_data["y_valid"],
                 )
 
-                training_histories = []
-
                 for history_row in history:
                     training_histories.append({
                         "model_name": model_cfg.name,
@@ -249,8 +248,6 @@ def run_modeling(df, cfg, folds_iterator):
                         "fold": fold_data["fold"],
                         **history_row,
                     })
-
-                training_history_df = pd.DataFrame(training_histories)
 
                 predictions = predict_pytorch_model(
                     model=model,
@@ -305,6 +302,7 @@ def run_modeling(df, cfg, folds_iterator):
             results.append(result)
     
     results_df = pd.DataFrame(results)
+    training_history_df = pd.DataFrame(training_histories)
 
     summary = (
         results_df

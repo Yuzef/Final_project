@@ -372,7 +372,7 @@ def fit_preprocessing(df, cfg):
             fare_bins[0] = 0
             fare_bins[-1] = float("inf")
             state["fare_bins"] = fare_bins
-    
+     
     if cfg.preprocessing.age.enabled:
         if cfg.preprocessing.age.strategy == "mean_by_title":
             age_means = (
@@ -380,11 +380,17 @@ def fit_preprocessing(df, cfg):
                 .mean()
                 .to_dict()
             )
+        else:
+            raise ValueError(
+                f"Unknown age strategy: {cfg.preprocessing.age.strategy}"
+            )
         state["age_means_by_initial"] = age_means
         # Заполнили df средними значениями, их же тоже сохранили в state.
         fit_df["Age"] = fit_df["Age"].fillna(
             fit_df[cfg.preprocessing.initial.output_column].map(age_means)
         )
+        
+
 
     # Теперь разбираемся с фиксацией bins для age.
     if cfg.preprocessing.age_binning.enabled:

@@ -34,43 +34,44 @@ def plot_training_metric(training_history_df, cfg, metric_name):
     
     sns.set_theme(style=cfg.visualization.style)
 
-    for model_name, model_history in training_history_df.groupby("model_name"):
-        plt.figure(figsize=(10, 6))
+    model_name = training_history_df["model_name"].iloc[0]
 
-        for fold, fold_history in model_history.groupby("fold"):
-            plt.plot(
-                fold_history["epoch"],
-                fold_history[train_column],
-                marker="o",
-                linestyle="-",
-                label=f"fold {fold} train",
-            )
+    plt.figure(figsize=(10, 6))
+
+    for fold, fold_history in training_history_df.groupby("fold"):
+        plt.plot(
+            fold_history["epoch"],
+            fold_history[train_column],
+            marker="o",
+            linestyle="-",
+            label=f"fold {fold} train",
+        )
+    
+        if valid_column in fold_history.columns:
+            valid_history = fold_history.dropna(subset=[valid_column])
+
+            if not valid_history.empty:
+                plt.plot(
+                    valid_history["epoch"],
+                    valid_history[valid_column],
+                    marker="s",
+                    linestyle="--",
+                    label=f"fold {fold} valid",
+                )
         
-            if valid_column in fold_history.columns:
-                valid_history = fold_history.dropna(subset=[valid_column])
+    plt.title(f"{model_name}: {metric_name} by epoch")
+    plt.xlabel("Epoch")
+    plt.ylabel(metric_name)
+    plt.legend()
+    plt.tight_layout()
 
-                if not valid_history.empty:
-                    plt.plot(
-                        valid_history["epoch"],
-                        valid_history[valid_column],
-                        marker="s",
-                        linestyle="--",
-                        label=f"fold {fold} valid",
-                    )
-        
-        plt.title(f"{model_name}: {metric_name} by epoch")
-        plt.xlabel("Epoch")
-        plt.ylabel(metric_name)
-        plt.legend()
-        plt.tight_layout()
+    plot_path = plots_dir / f"{model_name}_{metric_name}_curves.png"
+    plt.savefig(plot_path, dpi=cfg.visualization.figure_dpi)
 
-        plot_path = plots_dir / f"{model_name}_{metric_name}_curves.png"
-        plt.savefig(plot_path, dpi=cfg.visualization.figure_dpi)
+    if cfg.visualization.show_plots:
+        plt.show()
 
-        if cfg.visualization.show_plots:
-            plt.show()
-
-        plt.close()
+    plt.close()
 
     return plot_path
 

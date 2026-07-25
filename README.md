@@ -152,3 +152,105 @@ utils/modeling.py
   - если pytorch_mlp -> DL flow
 
 
+
+
+
+```mermaid
+flowchart TD
+    A["main.py: main()"] --> B["load_config(args.config)"]
+    B --> C["read train.csv -> train_df"]
+    C --> D["run_modeling(df, cfg, iter_preprocessed_folds)"]
+
+    D --> E["get_enabled_models(cfg)"]
+    E --> F[["ЦИКЛ: for fold_data in folds_iterator(df, cfg)"]]
+
+    F --> G["iter_preprocessed_folds()"]
+    G --> H["make_validation_splits(df, cfg)"]
+    H --> I["StratifiedGroupKFold / StratifiedKFold"]
+    I --> J[["ЦИКЛ: каждый fold"]]
+
+    J --> K["train_raw / valid_raw"]
+    K --> L["fit_preprocessing(train_raw, cfg) -> preprocessing_state"]
+    L --> M["preprocess(train_raw, cfg, state) -> X_train"]
+    L --> N["preprocess(valid_raw, cfg, state) -> X_valid"]
+    K --> O["y_train / y_valid"]
+    M --> P["fold_data"]
+    N --> P
+    O --> P
+
+    P --> Q[["ЦИКЛ: for model_cfg in enabled_models"]]
+
+    Q --> R{"model_cfg.type == 'pytorch'?"}
+
+    R -->|yes| S{"cfg.modeling.scale_features?"}
+    S -->|yes| T["StandardScaler.fit_transform(X_train)<br/>StandardScaler.transform(X_valid)"]
+    S -->|no| U["X_train_for_model = X_train<br/>X_valid_for_model = X_valid"]
+
+    T --> V["train_pytorch_model(...)"]
+    U --> V
+
+    V --> W["model, history"]
+    W --> X["history rows -> training_histories"]
+    W --> Y["predict_pytorch_model(model, X_valid_for_model)"]
+    Y --> Z["accuracy_score(y_valid, predictions)"]
+    Z --> AA["append result to results"]
+
+    R -->|no, sklearn| AB["build_model(model_cfg, cfg)"]
+    AB --> AC["model.fit(X_train, y_train)"]
+    AC --> AD["evaluate_model(model, X_valid, y_valid, cfg)"]
+    AD --> AE["append result to results"]
+
+    AA --> AF["После всех fold'ов"]
+    AE --> AF
+
+    AF --> AG["results_df = pd.DataFrame(results)"]
+    AF --> AH["training_history_df = pd.DataFrame(training_histories)"]
+    AG --> AI["summary = groupby(model_name).score.agg(mean, std)"]
+
+    AI --> AJ[["ЦИКЛ: for model_cfg in enabled_models"]]
+    AJ --> AK["train_and_save_full_model(df, cfg, model_cfg)"]
+    AK --> AL["fit_preprocessing(full train)"]
+    AL --> AM["preprocess(full train)"]
+    AM --> AN{"model type?"}
+    AN -->|pytorch| AO["train_pytorch_model(full X, full y)"]
+    AN -->|sklearn| AP["build_model + fit"]
+    AO --> AQ["artifact: model, scaler, preprocessing_state, params"]
+    AP --> AQ
+    AQ --> AR["save_model_artifact(...) -> .joblib"]
+
+    AR --> AS["artifact_paths"]
+    AI --> AT["select_best_model(summary)"]
+    AS --> AU["save_best_model_copy(...) -> *_BEST.joblib"]
+
+    AG --> AV["return results_df"]
+    AI --> AW["return summary"]
+    AS --> AX["return artifact_paths"]
+    AU --> AY["return best_model_info"]
+    AH --> AZ["return training_history_df"]
+
+    AV --> BA["main.py"]
+    AW --> BA
+    AX --> BA
+    AY --> BA
+    AZ --> BA
+
+    BA --> BB["save_experiment_logs(...)"]
+    BA --> BC["create_training_visualizations(...)"]
+    BC --> BD["save training_history.csv"]
+    BC --> BE["plot loss/accuracy curves"]
+    BC --> BF["plot fold scores"]
+    BC --> BG["plot summary mean/std"]
+
+    BA --> BH{"cfg.inference.enabled?"}
+    BH -->|yes| BI["read test.csv"]
+    BI --> BJ["create_submission_from_artifact(test_df, cfg)"]
+    BJ --> BK["load *_BEST.joblib"]
+    BK --> BL["preprocess(test_df, cfg, saved_state)"]
+    BL --> BM{"artifact['model_type'] == 'pytorch'?"}
+    BM -->|yes| BN["optional scaler.transform(X_test)"]
+    BN --> BO["predict_pytorch_model(model, X_test)"]
+    BM -->|no| BP["model.predict(X_test)"]
+    BO --> BQ["submission DataFrame"]
+    BP --> BQ
+    BQ --> BR["save submission.csv"]
+```
