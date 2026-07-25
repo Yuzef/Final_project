@@ -1,5 +1,5 @@
 general:
-  experiment_name: 34_mlp_h16_relu
+  experiment_name: 35_mlp_h16_h16_relu_epochs150_deeper
   seed: 1027309
   num_classes: 2
 paths:
@@ -104,8 +104,8 @@ modeling:
 dl:
   enabled: true
   training:
-    num_epochs: 15
-    eval_every_n_epochs: 3
+    num_epochs: 150
+    eval_every_n_epochs: 5
     device: auto
     mixed_precision: false
     verbose: false

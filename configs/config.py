@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "34_mlp_h16_relu",
+        "experiment_name": "36_mlp_h16_bn_relu_epochs150",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -139,7 +139,7 @@ config_dict = {
 
         "models": [
             {
-                "name": "dnn_mlp_h16_relu",
+                "name": "dnn_mlp_h16_bn_relu",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
@@ -155,9 +155,9 @@ config_dict = {
         "enabled": True,
     
         "training": {
-            "num_epochs": 15,
+            "num_epochs": 150,
             # Рассчет метрик на валидации раз в n epochs.
-            "eval_every_n_epochs": 3,
+            "eval_every_n_epochs": 5,
             "device": "auto", # код сам выберет cuda / mps / cpu
             "mixed_precision": False, # подключим после BL запуска.
             "verbose": False,

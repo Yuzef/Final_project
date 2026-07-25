@@ -1,0 +1,2 @@
+model_name,artifact_path
+dnn_mlp_h16_relu,trained_models/35_mlp_h16_h16_relu_epochs150_deeper/dnn_mlp_h16_relu.joblib

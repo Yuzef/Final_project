@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path
+dnn_mlp_h16_relu,0.8185829573634044,0.03747201164522859,trained_models/35_mlp_h16_h16_relu_epochs150_deeper/dnn_mlp_h16_relu_BEST.joblib
