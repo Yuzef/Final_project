@@ -7,6 +7,7 @@ from utils.modeling import run_modeling
 from utils.train_validation_splitting import iter_preprocessed_folds
 from utils.experiment_logging import save_experiment_logs
 from utils.inference import create_submission_from_artifact
+from utils.training_visualization import create_training_visualizations
 
 # CLI-запуск с передачей пути к config.yaml ,
 # если хотим перезапустить какой-то эксперимент.
@@ -23,7 +24,7 @@ def main():
 
     train_df = pd.read_csv(cfg.paths.train_csv)
 
-    results_df, summary, artifact_paths, best_model_info = run_modeling(
+    results_df, summary, artifact_paths, best_model_info, training_history_df = run_modeling(
         df=train_df,
         cfg=cfg,
         folds_iterator=iter_preprocessed_folds,
@@ -47,6 +48,17 @@ def main():
         best_model_info=best_model_info,
         cfg=cfg,
     )
+
+    visualization_paths = create_training_visualizations(
+        results_df=results_df,
+        summary=summary,
+        training_history_df=training_history_df,
+        cfg=cfg,
+    )
+
+    print("\nSaved visualizations:")
+    for name, path in visualization_paths.items():
+        print(f"{name}: {path}")
 
     if cfg.inference.enabled:
         test_df = pd.read_csv(cfg.paths.test_csv)

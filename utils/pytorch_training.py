@@ -143,7 +143,7 @@ def train_pytorch_model(
 
     if X_valid is not None and y_valid is not None:
         X_valid_np = np.asarray(X_valid, dtype=np.float32)
-        y_valid_np = np.asaraay(y_valid, dtype=np.int64)
+        y_valid_np = np.asarray(y_valid, dtype=np.int64)
 
         valid_dataset = TensorDataset(
             torch.tensor(X_valid_np, dtype=torch.float32),
@@ -151,9 +151,9 @@ def train_pytorch_model(
         )          
 
         valid_dataloader = TensorDataset(
-            torch.tensor(X_valid_np, dtype=torch.float32)
+            torch.tensor(X_valid_np, dtype=torch.float32),
             torch.tensor(y_valid_np, dtype=torch.long),
-        )
+            )
 
         valid_dataloader = DataLoader(
             valid_dataset,

@@ -13,7 +13,6 @@ def get_activation(name):
     else:
         raise ValueError(f"Unknown activation: {name}.")
 
-# output_dim = 2 (бинарная классификация).
 class TitanicMLPNet(nn.Module):
     def __init__(self, input_dim, hidden_dim, output_dim, activation_name):
         super().__init__()
