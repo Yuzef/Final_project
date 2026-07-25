@@ -14,6 +14,7 @@ from sklearn.preprocessing import StandardScaler
 
 from pathlib import Path
 import joblib
+import torch
 
 from utils.preprocessing import fit_preprocessing, preprocess
 from utils.pytorch_training import train_pytorch_model, predict_pytorch_model
@@ -140,6 +141,19 @@ def save_model_artifact(artifact, cfg, model_name):
 
     return artifact_path
 
+def save_pytorch_model_artifact(artifact, checkpoint, cfg, model_name):
+    output_dir = (
+        Path(cfg.paths.trained_models)
+        / cfg.general.experiment_name
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    checkpoint_path = output_dir / f"{model_name}.pt"
+    torch.save(checkpoint, checkpoint_path)
+
+    artifact = dict(artifact)
+    
+
 def train_and_save_full_model(df, cfg, model_cfg):
     """
     Обучает выбранную модель на всём train.csv и сохраняет готовый artifact.
@@ -165,7 +179,7 @@ def train_and_save_full_model(df, cfg, model_cfg):
         else:
             X_train_for_model = X_train
 
-        model, _ = train_pytorch_model(
+        model, _, training_info, checkpoint = train_pytorch_model(
             X_train=X_train_for_model,
             y_train=y_train,
             model_cfg=model_cfg,
@@ -231,7 +245,7 @@ def run_modeling(df, cfg, folds_iterator):
                     X_valid_for_model = fold_data["X_valid"]
 
 
-                model, history = train_pytorch_model(
+                model, history, best_training_info, _ = train_pytorch_model(
                     X_train=X_train_for_model,
                     y_train=fold_data["y_train"],
                     model_cfg=model_cfg,

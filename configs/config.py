@@ -156,6 +156,10 @@ config_dict = {
     
         "training": {
             "num_epochs": 150,
+            "full_train_epochs": "auto", # Берётся лучшее количество epochs,
+                                         # определённое по CV.
+            "epoch_selection_metric": "valid_accuracy",
+            "epoch_selection_mode": "max",
             # Рассчет метрик на валидации раз в n epochs.
             "eval_every_n_epochs": 5,
             "device": "auto", # код сам выберет cuda / mps / cpu
@@ -164,6 +168,15 @@ config_dict = {
             # "early_stopping_epochs": 5,
             "lr": 1e-4,
             
+        },
+        "checkpoint":{
+            "enabled": True,
+            "monitor": "valid_accuracy", #по какой метрике выбирать best checkpoint
+            "mode": "max", # max для accuracy, min для loss
+            "save_optimizer_state": True, # нужно ли уметь продолжить обучение
+            "save_best": True,
+            "save_last": False,
+            "extension": "pt",
         },
         "dataloader_params": {
             "batch_size": 32,

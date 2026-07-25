@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+import copy
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
@@ -95,6 +96,7 @@ def train_pytorch_model(
     seed,
     X_valid=None,
     y_valid=None,
+    num_epochs=None,
 ):
     set_random_seed(seed) 
     device = resolve_device(dl_cfg.training.device)
@@ -169,14 +171,22 @@ def train_pytorch_model(
     if dl_cfg.training.eval_every_n_epochs <= 0:
         raise ValueError("eval_every_n_epochs must be greater than 0.")
 
+    if num_epochs is None:
+        num_epochs = dl_cfg.training.num_epochs
+
     optimizer = build_optimizer(
         model=model,
         optimizer_cfg=dl_cfg.optimizer,
     )   
 
     history = []
+    best_checkpoint = None
+    best_epoch = None
+    best_valid_accuracy = -float("inf")
+    best_valid_loss = float("inf")
 
-    for epoch in range(dl_cfg.training.num_epochs):
+    # Цикл обучения.
+    for epoch in range(num_epochs):
         # evaluate_pytorch_model меняет режим в конце эпохи 
         # на eval во время подсчёта метрик, если выполняется условие,
         # поэтому модель надо возвращать обратно в train режим.
@@ -237,6 +247,47 @@ def train_pytorch_model(
 
             row["valid_loss"] = valid_loss
             row["valid_accuracy"] = valid_accuracy
+
+            is_best_epoch = (
+                valid_accuracy > best_valid_accuracy
+                or (
+                    valid_accuracy == best_valid_accuracy
+                    and valid_loss < best_valid_loss
+                )
+            )
+
+            if is_best_epoch:
+                best_epoch = epoch + 1
+                best_valid_accuracy = valid_accuracy
+                best_valid_loss = valid_loss
+                # Создаём полноценный checkpoint,с которого в случае чего
+                # можно будет продолжить обучение.
+                best_checkpoint = {
+                    "checkpoint_type": "best",
+                    "epoch": best_epoch,
+
+                    "model_state_dict": copy.deepcopy(model.state_dict()),
+                    "optimizer_state_dict": copy.deepcopy(optimizer.state_dict()),
+
+                    "model_name": model_cfg.name,
+                    "model_type": "pytorch",
+                    "architecture": model_cfg.params.architecture,
+                    "model_params": dict(model_cfg.params),
+
+                    "optimizer_name": dl_cfg.optimizer.name,
+                    "optimizer_params": dict(dl_cfg.optimizer.params),
+
+                    "loss_name": dl_cfg.loss.name,
+                    "loss_params": dict(dl_cfg.loss.params),
+
+                    "seed": seed,
+                    "input_dim": input_dim,
+                    "output_dim": output_dim,
+
+                    "valid_accuracy": best_valid_accuracy,
+                    "valid_loss": best_valid_loss,
+                }
+                
         
         history.append(row)
 
@@ -254,8 +305,56 @@ def train_pytorch_model(
                 )
             
             print(message)
+        
+    best_training_info = {
+        "best_epoch": best_epoch,
+        "best_valid_accuracy": best_valid_accuracy,
+        "best_valid_loss": best_valid_loss,
+    }
 
-    return model, history           
+# 1. На CV выбрать лучшую epoch/архитектуру.
+# 2. По CV определить разумное num_epochs.
+# 3. Обучить final model на всём train, использовав это количество эпох.
+# 4. Сохранить final_checkpoint через torch.save.
+# 5. Использовать final_checkpoint для inference.
+# final_checkpoint - “финальная модель после выбранного числа эпох на всех данных”.
+
+    # final checkpoint на случай full train без validation
+    final_checkpoint = {
+        "checkpoint_type": "final",
+        "epoch": num_epochs,
+
+        "model_state_dict": copy.deepcopy(model.state_dict()),
+        "optimizer_state_dict": copy.deepcopy(optimizer.state_dict()),
+
+        "model_name": model_cfg.name,
+        "model_type": "pytorch",
+        "architecture": model_cfg.params.architecture,
+        "model_params": dict(model_cfg.params),
+
+        "optimizer_name": dl_cfg.optimizer.name,
+        "optimizer_params": dict(dl_cfg.optimizer.params),
+
+        "loss_name": dl_cfg.loss.name,
+        "loss_params": dict(dl_cfg.loss.params),
+
+        "seed": seed,
+
+        "input_dim": input_dim,
+        "output_dim": output_dim,        
+    }
+
+    # Откатываем модель с лучшим state в режиме CV или
+    # обучаем модель на full train найденное кол-во эпох на CV. 
+    if best_checkpoint is not None:
+        model.load_state_dict(best_checkpoint["model_state_dict"])
+        # Сохраняем для возможности возобновления обучения с этой точки.
+        optimizer.load_state_dict(best_checkpoint["optimizer_state_dict"])
+        checkpoint = best_checkpoint
+    else:
+        checkpoint = final_checkpoint
+
+    return model, history, best_training_info, checkpoint          
 
 def predict_pytorch_model(model, X, dl_cfg):
     device = resolve_device(dl_cfg.training.device)
