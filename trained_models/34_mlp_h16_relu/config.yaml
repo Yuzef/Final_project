@@ -6,6 +6,7 @@ paths:
   train_csv: data_raw/train.csv
   test_csv: data_raw/test.csv
   trained_models: trained_models
+  plots_dir: plots
 validation:
   enabled: true
   strategy: stratified_group_kfold
@@ -103,7 +104,8 @@ modeling:
 dl:
   enabled: true
   training:
-    num_epochs: 10
+    num_epochs: 15
+    eval_every_n_epochs: 3
     device: auto
     mixed_precision: false
     verbose: false
@@ -140,3 +142,17 @@ logging:
   save_artifact_paths: true
   save_best_model: true
   save_readable_report: true
+visualization:
+  enabled: true
+  save_training_curves: true
+  save_fold_scores: true
+  save_summary_bar: true
+  show_plots: false
+  figure_dpi: 150
+  style: whitegrid
+  training_curves:
+    metrics:
+    - loss
+    - accuracy
+    plot_train: true
+    plot_valid: true

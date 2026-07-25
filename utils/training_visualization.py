@@ -37,27 +37,31 @@ def plot_training_metric(training_history_df, cfg, metric_name):
     model_name = training_history_df["model_name"].iloc[0]
 
     plt.figure(figsize=(10, 6))
-
-    for fold, fold_history in training_history_df.groupby("fold"):
-        plt.plot(
-            fold_history["epoch"],
-            fold_history[train_column],
-            marker="o",
-            linestyle="-",
-            label=f"fold {fold} train",
-        )
     
-        if valid_column in fold_history.columns:
-            valid_history = fold_history.dropna(subset=[valid_column])
+    if cfg.visualization.training_curves.plot_train:
+        for fold, fold_history in training_history_df.groupby("fold"):
+            plt.plot(
+                fold_history["epoch"],
+                fold_history[train_column],
+                marker="o",
+                linestyle="-",
+                label=f"fold {fold} train",
+            )
+        
+            if (
+                cfg.visualization.training_curves.plot_valid
+                and valid_column in fold_history.columns
+            ):
+                valid_history = fold_history.dropna(subset=[valid_column])
 
-            if not valid_history.empty:
-                plt.plot(
-                    valid_history["epoch"],
-                    valid_history[valid_column],
-                    marker="s",
-                    linestyle="--",
-                    label=f"fold {fold} valid",
-                )
+                if not valid_history.empty:
+                    plt.plot(
+                        valid_history["epoch"],
+                        valid_history[valid_column],
+                        marker="s",
+                        linestyle="--",
+                        label=f"fold {fold} valid",
+                    )
         
     plt.title(f"{model_name}: {metric_name} by epoch")
     plt.xlabel("Epoch")
@@ -146,7 +150,7 @@ def plot_summary_with_std(summary, cfg):
     plt.bar(
         summary_df["model_name"],
         summary_df["mean"],
-        y_err=summary_df["std"],
+        yerr=summary_df["std"],
         capsize=6,
     )
 

@@ -165,7 +165,7 @@ def train_pytorch_model(
         )
     
     loss_fn = build_loss(dl_cfg.loss)
-    
+
     if dl_cfg.training.eval_every_n_epochs <= 0:
         raise ValueError("eval_every_n_epochs must be greater than 0.")
 
@@ -265,18 +265,39 @@ def predict_pytorch_model(model, X, dl_cfg):
     X_tensor = torch.tensor(
         X_np,
         dtype=torch.float32,
-    ).to(device)
+    )
+
+    dataloader = DataLoader(
+        X_tensor,
+        batch_size=dl_cfg.dataloader_params.batch_size,
+        shuffle=False,
+        drop_last=False,
+        num_workers=dl_cfg.dataloader_params.num_workers,
+        pin_memory=dl_cfg.dataloader_params.pin_memory,
+        persistent_workers=(
+            dl_cfg.dataloader_params.persistent_workers
+            and dl_cfg.dataloader_params.num_workers > 0
+        ),
+    )
 
     model = model.to(device)
     model.eval()
 
+    predictions = []
+
     with torch.no_grad():
-        logits = model(X_tensor)
-        # dim=1 означает: ищем максимум по классам внутри каждой строки.
-        # dim=0 -> идти по строкам сверху вниз
-        # dim=1 -> идти по колонкам внутри строки
-        predictions = torch.argmax(logits, dim=1)
+        for X_batch in dataloader:
+            X_batch = X_batch.to(device)
+            logits = model(X_batch)
+            # dim=1 означает: ищем максимум по классам внутри каждой строки.
+            # dim=0 -> идти по строкам сверху вниз
+            # dim=1 -> идти по колонкам внутри строки
+            batch_predictions = torch.argmax(logits, dim=1)
+            predictions.append(batch_predictions.cpu())
+    
+    # Склейка
+    predictions = torch.cat(predictions)
     
     # Возращаем в виде numpy результата, т.к. далее используется 
     # sklearn ф-ция accuracy_score .
-    return predictions.cpu().numpy()
+    return predictions.numpy()
