@@ -159,8 +159,39 @@ def save_pytorch_model_artifact(artifact, checkpoint, cfg, model_name):
 
     return artifact_path
 
+def select_full_train_epochs_from_cv(training_history_df, cfg):
+    # Либо вернёт указанное в config значение, либо auto.
+    full_train_epochs = cfg.dl.training.get("full_train_epochs", "auto")
 
-def train_and_save_full_model(df, cfg, model_cfg):
+    if full_train_epochs != "auto":
+        return int(full_train_epochs)
+
+    # Удаляем строки эпох, где validation не считалась.
+    model_history = (
+        training_history_df.dropna(subset=["valid_accuracy", "valid_loss"])
+    )
+
+    epoch_summary = (
+        model_history
+        .groupby("epoch")
+        .agg(
+            mean_valid_accuracy=("valid_accuracy", "mean"),
+            mean_valid_loss=("valid_loss", "mean"),
+        )
+        .reset_index()
+    )
+
+    best_epoch_row = epoch_summary.sort_values(
+        by=["mean_valid_accuracy", "mean_valid_loss"],
+        ascending=[False, True],
+    ).iloc[0]
+
+    return int(best_epoch_row["epoch"])
+
+
+
+
+def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
     """
     Обучает выбранную модель на всём train.csv и сохраняет готовый artifact.
 
@@ -191,6 +222,7 @@ def train_and_save_full_model(df, cfg, model_cfg):
             model_cfg=model_cfg,
             dl_cfg=cfg.dl,
             seed=cfg.general.seed,
+            num_epochs=num_epochs,
         )
     else:
         model = build_model(model_cfg, cfg)
@@ -299,6 +331,8 @@ def run_modeling(df, cfg, folds_iterator):
                     "params": dict(model_cfg.params),
                     "metric": cfg.metric.name,
                     "score": score,
+                    "best_epoch": best_training_info["best_epoch"],
+                    "best_valid_loss": best_training_info["best_valid_loss"],
                 }
 
                 results.append(result)
@@ -339,6 +373,23 @@ def run_modeling(df, cfg, folds_iterator):
     results_df = pd.DataFrame(results)
     training_history_df = pd.DataFrame(training_histories)
 
+    full_train_epochs = None
+
+    pytorch_models = [
+        model_cfg
+        for model_cfg in enabled_models
+        if model_cfg.type == "pytorch"
+    ]
+
+    if len(pytorch_models) > 1:
+        raise ValueError("Run only one PyTorch model per experiment.")
+
+    if len(pytorch_models) == 1:
+        full_train_epochs = select_full_train_epochs_from_cv(
+            training_history_df=training_history_df,
+            cfg=cfg,
+        )
+
     summary = (
         results_df
         # std - покажет разброс между folds.
@@ -353,6 +404,7 @@ def run_modeling(df, cfg, folds_iterator):
             df=df,
             cfg=cfg,
             model_cfg=model_cfg,
+            num_epochs=full_train_epochs,
         )
         artifact_paths[model_cfg.name] = artifact_path
     
@@ -391,7 +443,11 @@ def select_best_model(summary):
 
 def save_best_model_copy(artifact_paths, best_model_info):
     """
-    Создаёт копию лучшего artifact с суффиксом _BEST перед .joblib.
+    Создаёт копию лучшего artifact с суффиксом _BEST.
+
+    Для sklearn-моделей достаточно скопировать .joblib.
+    Для PyTorch artifact состоит из .joblib + .pt checkpoint,
+    поэтому дополнительно копируем checkpoint и обновляем путь внутри joblib.
     """
     best_model_name = best_model_info["model_name"]
     source_path = artifact_paths[best_model_name]
@@ -403,6 +459,23 @@ def save_best_model_copy(artifact_paths, best_model_info):
     )
 
     shutil.copy2(source_path, best_model_path)
+
+    artifact = joblib.load(best_model_path)
+
+    if artifact.get("model_type") != "pytorch":
+        return best_model_path
+    
+    source_checkpoint_path = Path(artifact["checkpoint_path"])
+    # У нас одна модель pytorh, т.к. эксперимент один,
+    # но, чтобы не ломать старую логику сдеалем её _BEST 
+    best_checkpoint_path = source_checkpoint_path.with_name(
+        f"{source_checkpoint_path.stem}_BEST{source_checkpoint_path.suffix}"
+    )
+
+    shutil.copy2(source_checkpoint_path, best_checkpoint_path)
+    # Обновляем путь внутри artifact.
+    artifact["checkpoint_path"] = str(best_checkpoint_path)
+    joblib.dump(artifact, best_model_path)
 
     return best_model_path
 

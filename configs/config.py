@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "36_mlp_h16_bn_relu_epochs150",
+        "experiment_name": "37_mlp_h16_bn_relu_auto_epochs_torchsave",
         "seed": 0xFACED,
         "num_classes": 2 
     },
