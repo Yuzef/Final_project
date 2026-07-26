@@ -217,6 +217,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
     # Для sklearn scaler будет None, 
     # потому что sklearn-scaling уже внутри Pipeline.
     scaler = None
+    full_train_history = []
 
     if model_cfg.type == "pytorch":
         if cfg.modeling.scale_features:
@@ -225,7 +226,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
         else:
             X_train_for_model = X_train
 
-        model, _, training_info, checkpoint = train_pytorch_model(
+        model, history, training_info, checkpoint = train_pytorch_model(
             X_train=X_train_for_model,
             y_train=y_train,
             model_cfg=model_cfg,
@@ -233,6 +234,15 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
             seed=cfg.general.seed,
             num_epochs=num_epochs,
         )
+        full_train_history = [
+            {
+                "model_name": model_cfg.name,
+                "model_type": model_cfg.type,
+                "stage": "full_train",
+                **history_row,
+            }
+            for history_row in history
+        ]
     else:
         model = build_model(model_cfg, cfg)
 
@@ -270,7 +280,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
             model_name=model_cfg.name,
         )
 
-        return artifact_path
+        return artifact_path, full_train_history
     
     artifact_path = save_model_artifact(
         artifact = artifact,
@@ -278,7 +288,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
         model_name = model_cfg.name,
     )
 
-    return artifact_path
+    return artifact_path, full_train_history
     
 def run_modeling(df, cfg, folds_iterator):
     """
@@ -407,15 +417,17 @@ def run_modeling(df, cfg, folds_iterator):
     )
 
     artifact_paths = {}
+    full_train_histories = []
 
     for model_cfg in enabled_models:
-        artifact_path = train_and_save_full_model(
+        artifact_path, full_train_history = train_and_save_full_model(
             df=df,
             cfg=cfg,
             model_cfg=model_cfg,
             num_epochs=full_train_epochs,
         )
         artifact_paths[model_cfg.name] = artifact_path
+        full_train_histories.extend(full_train_history)
     
     best_model_info = select_best_model(summary)
 
@@ -425,8 +437,11 @@ def run_modeling(df, cfg, folds_iterator):
     )
 
     best_model_info["best_artifact_path"] = best_artifact_path
+    best_model_info["full_train_epochs"] = full_train_epochs
 
-    return results_df, summary, artifact_paths, best_model_info, training_history_df
+    full_train_history_df = pd.DataFrame(full_train_histories)
+
+    return results_df, summary, artifact_paths, best_model_info, training_history_df, full_train_history_df
 
 def select_best_model(summary):
     """

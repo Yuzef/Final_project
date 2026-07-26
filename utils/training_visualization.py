@@ -100,6 +100,46 @@ def plot_training_curves(training_history_df, cfg):
     
     return saved_paths
 
+def plot_full_train_curves(full_train_history_df, cfg):
+    if full_train_history_df is None or full_train_history_df.empty:
+        return []
+
+    plots_dir = get_plots_dir(cfg)
+    sns.set_theme(style=cfg.visualization.style)
+
+    saved_paths = []
+    model_name = full_train_history_df["model_name"].iloc[0]
+
+    for metric_name in ["loss", "accuracy"]:
+        column = f"train_{metric_name}"
+
+        plt.figure(figsize=(10, 6))
+        plt.plot(
+            full_train_history_df["epoch"],
+            full_train_history_df[column],
+            marker="o",
+            linestyle="-",
+            label=f"full_train_{metric_name}",
+            )
+
+        plt.title(f"{model_name}: full train {metric_name}")
+        plt.xlabel("Epoch")
+        plt.ylabel(metric_name)
+        plt.legend()
+        plt.tight_layout()
+
+        plot_path = plots_dir / f"{model_name}_full_train_{metric_name}_curve.png"
+        plt.savefig(plot_path, dpi=cfg.visualization.figure_dpi)
+
+        if cfg.visualization.show_plots:
+            plt.show()
+
+        plt.close()
+        saved_paths.append(plot_path)
+
+    return saved_paths
+
+
 def plot_fold_scores(results_df, cfg):
     if results_df.empty:
         return None
@@ -170,7 +210,13 @@ def plot_summary_with_std(summary, cfg):
 
     return plot_path
 
-def create_training_visualizations(results_df, summary, training_history_df, cfg):
+def create_training_visualizations(
+    results_df,
+    summary,
+    training_history_df,
+    cfg,
+    full_train_history_df=None
+    ):
     if not cfg.visualization.enabled:
         return {}
     
@@ -206,6 +252,13 @@ def create_training_visualizations(results_df, summary, training_history_df, cfg
 
     if summary_path is not None:
         saved_paths["summary_bar"] = summary_path
+
+    full_train_curve_paths = plot_full_train_curves(
+        full_train_history_df=full_train_history_df,
+        cfg=cfg,
+    )
+
+    saved_paths[f"full_train_curves"] = full_train_curve_paths
 
     return saved_paths
 

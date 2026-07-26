@@ -24,7 +24,7 @@ def main():
 
     train_df = pd.read_csv(cfg.paths.train_csv)
 
-    results_df, summary, artifact_paths, best_model_info, training_history_df = run_modeling(
+    results_df, summary, artifact_paths, best_model_info, training_history_df, full_train_history_df = run_modeling(
         df=train_df,
         cfg=cfg,
         folds_iterator=iter_preprocessed_folds,
@@ -54,6 +54,7 @@ def main():
         summary=summary,
         training_history_df=training_history_df,
         cfg=cfg,
+        full_train_history_df=full_train_history_df,
     )
 
     print("\nSaved visualizations:")

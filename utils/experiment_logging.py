@@ -60,6 +60,7 @@ def save_experiment_logs(results_df, summary, artifact_paths, best_model_info, c
             "mean_score": best_model_info["mean_score"],
             "std_score": best_model_info["std_score"],
             "best_artifact_path": str(best_model_info["best_artifact_path"]),
+            "full_train_epochs": best_model_info.get("full_train_epochs"),
         }])
 
         best_model_df.to_csv(best_model_path, index=False)
@@ -96,6 +97,11 @@ def save_readable_report(results_df, summary, best_model_info, experiment_dir):
 
         lines.append(f"model_type: {model_type}")
         lines.append(f"params: {params}")
+        if (
+            model_type == "pytorch"
+            and best_model_info.get("full_train_epochs") is not None
+        ):
+            lines.append(f"full_train_epochs: {best_model_info['full_train_epochs']}")
 
         for row in model_results.sort_values("fold").itertuples(index=False):
             lines.append(
