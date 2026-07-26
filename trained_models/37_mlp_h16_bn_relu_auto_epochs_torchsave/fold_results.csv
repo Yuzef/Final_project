@@ -1,6 +1,6 @@
 model_name,model_type,fold,params,metric,score,selected_epoch,selected_valid_loss
-dnn_mlp_h16_bn_relu,pytorch,0,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8248587570621468,125,0.4265195346821499
-dnn_mlp_h16_bn_relu,pytorch,1,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8526315789473684,125,0.3932106178057821
-dnn_mlp_h16_bn_relu,pytorch,2,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8795180722891566,125,0.3618139084204134
-dnn_mlp_h16_bn_relu,pytorch,3,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8108108108108109,125,0.46127704607473835
-dnn_mlp_h16_bn_relu,pytorch,4,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.7861271676300579,125,0.49384666178267816
+dnn_mlp_h16_bn_relu,pytorch,0,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8192090395480226,130,0.43405223035879725
+dnn_mlp_h16_bn_relu,pytorch,1,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8473684210526315,130,0.39548061458688033
+dnn_mlp_h16_bn_relu,pytorch,2,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8614457831325302,130,0.36689063727137555
+dnn_mlp_h16_bn_relu,pytorch,3,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.8108108108108109,130,0.4773170387422716
+dnn_mlp_h16_bn_relu,pytorch,4,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'output_dim': 2}",accuracy,0.7803468208092486,130,0.5145852042071392

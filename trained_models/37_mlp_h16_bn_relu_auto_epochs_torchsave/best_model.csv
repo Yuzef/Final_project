@@ -1,2 +1,2 @@
 model_name,mean_score,std_score,best_artifact_path,full_train_epochs
-dnn_mlp_h16_bn_relu,0.8307892773479081,0.03633385417235232,trained_models/37_mlp_h16_bn_relu_auto_epochs_torchsave/dnn_mlp_h16_bn_relu_BEST.joblib,125
+dnn_mlp_h16_bn_relu,0.8238361750706489,0.031822333552258004,trained_models/37_mlp_h16_bn_relu_auto_epochs_torchsave/dnn_mlp_h16_bn_relu_BEST.joblib,130
