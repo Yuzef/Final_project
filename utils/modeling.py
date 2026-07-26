@@ -17,7 +17,7 @@ import joblib
 import torch
 
 from utils.preprocessing import fit_preprocessing, preprocess
-from utils.pytorch_training import train_pytorch_model, predict_pytorch_model
+from utils.pytorch_training import train_pytorch_model
 
 import shutil
 
@@ -197,7 +197,47 @@ def select_full_train_epochs_from_cv(training_history_df, cfg):
 
     return int(best_epoch_row["epoch"])
 
+def build_pytorch_results_at_epoch(
+    training_history_df,
+    model_cfg,
+    cfg,
+    selected_epoch,
+):
+    """
+    После того как мы выбрали количество epoch,
+    необходимо отразить какие метрики на этой эпохе.
+    Эта ф-ция по номеру лучшей эпохи считает на ней метрики и передает их далее
+    для отражения в report experiment.
+    """
+    selected_epoch_history = (
+        training_history_df[
+            training_history_df["epoch"] == selected_epoch
+        ]
+        .sort_values("fold")
+    )
 
+    if len(selected_epoch_history) != cfg.validation.n_splits:
+        raise ValueError(
+            f"Expected {cfg.validation.n_splits} folds at epoch {selected_epoch}, "
+            f"found {len(selected_epoch_history)}."
+        )
+
+
+    results = []
+
+    for row in selected_epoch_history.itertuples(index=False):
+        results.append({
+            "model_name": model_cfg.name,
+            "model_type": model_cfg.type,
+            "fold": row.fold,
+            "params": dict(model_cfg.params),
+            "metric": cfg.metric.name,
+            "score": row.valid_accuracy,
+            "selected_epoch": selected_epoch,
+            "selected_valid_loss": row.valid_loss,
+        })
+
+    return results
 
 
 def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
@@ -311,6 +351,8 @@ def run_modeling(df, cfg, folds_iterator):
     if len(pytorch_models) > 1:
         raise ValueError("Run only one PyTorch model per experiment.")
     
+    pytorch_model_cfg = pytorch_models[0] if len(pytorch_models) == 1 else None
+
     for fold_data in folds_iterator(df, cfg):
         for model_cfg in enabled_models:
             
@@ -344,26 +386,6 @@ def run_modeling(df, cfg, folds_iterator):
                         **history_row,
                     })
 
-                predictions = predict_pytorch_model(
-                    model=model,
-                    X=X_valid_for_model,
-                    dl_cfg=cfg.dl,
-                )
-
-                score = accuracy_score(fold_data["y_valid"], predictions)
-
-                result = {
-                    "model_name": model_cfg.name,
-                    "model_type": model_cfg.type,
-                    "fold": fold_data["fold"],
-                    "params": dict(model_cfg.params),
-                    "metric": cfg.metric.name,
-                    "score": score,
-                    "best_epoch": best_training_info["best_epoch"],
-                    "best_valid_loss": best_training_info["best_valid_loss"],
-                }
-
-                results.append(result)
                 continue
             
             # sklearn pipeline.
@@ -398,16 +420,26 @@ def run_modeling(df, cfg, folds_iterator):
 
             results.append(result)
     
-    results_df = pd.DataFrame(results)
     training_history_df = pd.DataFrame(training_histories)
 
     full_train_epochs = None
 
-    if len(pytorch_models) == 1:
+    if pytorch_model_cfg is not None:
         full_train_epochs = select_full_train_epochs_from_cv(
             training_history_df=training_history_df,
             cfg=cfg,
         )
+
+        pytorch_results = build_pytorch_results_at_epoch(
+            training_history_df=training_history_df,
+            model_cfg=pytorch_model_cfg,
+            cfg=cfg,
+            selected_epoch = full_train_epochs,
+        )
+
+        results.extend(pytorch_results)
+
+    results_df = pd.DataFrame(results)
 
     summary = (
         results_df
