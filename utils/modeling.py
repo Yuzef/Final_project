@@ -152,7 +152,13 @@ def save_pytorch_model_artifact(artifact, checkpoint, cfg, model_name):
     torch.save(checkpoint, checkpoint_path)
 
     artifact = dict(artifact)
-    
+    artifact["checkpoint_path"] = str(checkpoint_path)
+
+    artifact_path = output_dir / f"{model_name}.joblib"
+    joblib.dump(artifact, artifact_path)
+
+    return artifact_path
+
 
 def train_and_save_full_model(df, cfg, model_cfg):
     """
@@ -209,6 +215,21 @@ def train_and_save_full_model(df, cfg, model_cfg):
         "metric_name": cfg.metric.name,
         "seed": cfg.general.seed,
     }
+
+    if model_cfg.type == "pytorch":
+        # Модель будет сохраняться через torch.save
+        # в .joblib только служебная информация. 
+        artifact.pop("model")
+        artifact["training_info"] = training_info
+
+        artifact_path = save_pytorch_model_artifact(
+            artifact=artifact,
+            checkpoint=checkpoint,
+            cfg=cfg,
+            model_name=model_cfg.name,
+        )
+
+        return artifact_path
     
     artifact_path = save_model_artifact(
         artifact = artifact,

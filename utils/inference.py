@@ -1,10 +1,12 @@
 from pathlib import Path
 
 import joblib
+import torch
 import pandas as pd
 
 from utils.preprocessing import preprocess
 from utils.pytorch_training import predict_pytorch_model
+from utils.pytorch_models import TitanicMLPNet
 
 def create_submission_from_artifact(test_df, cfg):
     """
@@ -34,9 +36,7 @@ def create_submission_from_artifact(test_df, cfg):
 
     artifact = joblib.load(artifact_path)
 
-    model = artifact["model"]
     preprocessing_state = artifact["preprocessing_state"]
-
     model_name = artifact["model_name"]
 
     X_test = preprocess(test_df, cfg, preprocessing_state)
@@ -48,12 +48,27 @@ def create_submission_from_artifact(test_df, cfg):
         if scaler is not None:
             X_test = scaler.transform(X_test)
 
+        checkpoint = torch.load(
+            artifact["checkpoint_path"],
+            map_location="cpu",
+        )
+
+        model = TitanicMLPNet(
+            input_dim=checkpoint["input_dim"],
+            hidden_dim=checkpoint["model_params"]["hidden_dim"],
+            output_dim=checkpoint["output_dim"],
+            activation_name=checkpoint["model_params"]["activation"],
+        )
+
+        model.load_state_dict(checkpoint["model_state_dict"])
+
         predictions = predict_pytorch_model(
             model=model,
             X=X_test,
             dl_cfg=cfg.dl,
         )
     else:
+        model = artifact["model"]
         predictions = model.predict(X_test)  
 
     submission = pd.DataFrame({
