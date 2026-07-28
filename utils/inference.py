@@ -58,6 +58,7 @@ def create_submission_from_artifact(test_df, cfg):
             hidden_dim=checkpoint["model_params"]["hidden_dim"],
             output_dim=checkpoint["output_dim"],
             activation_name=checkpoint["model_params"]["activation"],
+            dropout=checkpoint["model_params"].get("dropout", 0.0),
         )
 
         model.load_state_dict(checkpoint["model_state_dict"])

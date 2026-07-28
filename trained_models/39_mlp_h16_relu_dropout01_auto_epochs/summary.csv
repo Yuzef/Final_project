@@ -1,0 +1,2 @@
+model_name,mean,std
+dnn_mlp_h16_relu_dropout01,0.8226050049146089,0.039563059609218534

@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+dnn_mlp_h16_relu_dropout01,0.8226050049146089,0.039563059609218534,trained_models/39_mlp_h16_relu_dropout01_auto_epochs/dnn_mlp_h16_relu_dropout01_BEST.joblib,111

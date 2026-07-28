@@ -119,6 +119,7 @@ def train_pytorch_model(
         hidden_dim=model_cfg.params.hidden_dim,
         output_dim=output_dim,
         activation_name=model_cfg.params.activation,
+        dropout=model_cfg.params.get("dropout", 0.0),
     ).to(device)
 
     # TensorDataset связывает X и y попарно:

@@ -9,6 +9,12 @@ from utils.experiment_logging import save_experiment_logs
 from utils.inference import create_submission_from_artifact
 from utils.training_visualization import create_training_visualizations
 
+from time import perf_counter
+from utils.experiment_logging import(
+    save_experiment_logs,
+    append_execution_time_to_report,
+)
+
 # CLI-запуск с передачей пути к config.yaml ,
 # если хотим перезапустить какой-то эксперимент.
 # python main.py --config path/to/config.yaml
@@ -19,6 +25,8 @@ def parse_args():
     return parser.parse_args()
 
 def main():
+    execution_started_at = perf_counter()
+
     args = parse_args()
     cfg = load_config(args.config)
 
@@ -71,7 +79,20 @@ def main():
 
         print("\nSubmission saved:")
         print(submission_path)
-        print(submission.head())    
+        print(submission.head())
+
+    execution_time_seconds = perf_counter() - execution_started_at
+    report_path = append_execution_time_to_report(
+        cfg=cfg,
+        execution_time_seconds=execution_time_seconds,
+    )
+    print(
+        f"\nTotal execution time: "
+        f"{execution_time_seconds:.3f} seconds"
+    )
+
+    if report_path is not None:
+        print(f"Execution time added to: {report_path}")    
 
 
 if __name__ == "__main__":

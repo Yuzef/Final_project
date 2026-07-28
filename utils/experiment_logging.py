@@ -122,6 +122,59 @@ def save_readable_report(results_df, summary, best_model_info, experiment_dir):
 
     return report_path
 
+def append_execution_time_to_report(cfg, execution_time_seconds):
+    """
+    Добавляет полное время выполнения программы
+    в человекочитаемый отчёт эксперимента.
+    """
+    if not cfg.logging.enabled:
+        return None
+    
+    if not cfg.logging.save_readable_report:
+        return None
+
+    experiment_dir = (
+        Path(cfg.paths.trained_models)
+        / cfg.general.experiment_name
+    )
+
+    report_path = experiment_dir / "experiment_report.txt"
+
+    if not report_path.exists():
+        raise FileNotFoundError(
+            f"Experiment report was not found: {report_path}"
+        )
+    # divmod сразу возвращает целое и остаток:
+    # divmod(a, b) -> (a // b, a % b) 
+    total_minutes, seconds = divmod(execution_time_seconds, 60)
+    hours, minutes = divmod(int(total_minutes), 60)
+
+    formatted_time = (
+        # 0-недостающие позиции заполняются нулями;
+        # 2-минимум два символа;
+        # d-целое число;
+        # f—число с плавающей точкой;
+        # .3—три цифры после точки.
+        f"{hours:02d}:"
+        f"{minutes:02d}"
+        f"{seconds:06.3f}"
+    )
+    # formatted_time = "01:02:07.416"
+
+    with report_path.open(
+        mode="a",
+        encoding="utf-8",
+    ) as report_file:
+        report_file.write(
+            f"\nExecution time:\n"
+            f"formatted: {formatted_time}\n"
+            f"total_seconds: {execution_time_seconds:.3f}\n"
+        )
+        
+    return report_path
+
+
+
 
 
 
