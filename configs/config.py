@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "42_mlp_h16_relu_dropout07_auto_epochs",
+        "experiment_name": "47_mlp_h16_sigmoid_auto_epochs",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -139,14 +139,14 @@ config_dict = {
 
         "models": [
             {
-                "name": "42_mlp_h16_relu_dropout07_auto_epochs",
+                "name": "dnn_mlp_h16_sigmoid",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
                     "architecture": "mlp",
                     "hidden_dim": 16,
-                    "activation": "relu",
-                    "dropout": 0.7,
+                    "activation": "sigmoid",
+                    "dropout": 0.0,
                     "output_dim": "${general.num_classes}",
                 },
             },
@@ -162,7 +162,7 @@ config_dict = {
             "epoch_selection_metric": "valid_accuracy",
             "epoch_selection_mode": "max",
             # Рассчет метрик на валидации раз в n epochs.
-            "eval_every_n_epochs": 3,
+            "eval_every_n_epochs": 2,
             "device": "auto", # код сам выберет cuda / mps / cpu
             "mixed_precision": False, # подключим после BL запуска.
             "verbose": False,

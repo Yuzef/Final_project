@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+dnn_mlp_h16_sigmoid,0.7908348387877357,0.033965777537342,trained_models/47_mlp_h16_sigmoid_auto_epochs/dnn_mlp_h16_sigmoid_BEST.joblib,148

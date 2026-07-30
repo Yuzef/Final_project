@@ -1,0 +1,2 @@
+model_name,artifact_path
+dnn_mlp_h16_sigmoid,trained_models/47_mlp_h16_sigmoid_auto_epochs/dnn_mlp_h16_sigmoid.joblib
