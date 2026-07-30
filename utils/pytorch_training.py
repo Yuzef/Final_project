@@ -65,6 +65,25 @@ def build_optimizer(model, optimizer_cfg):
     
     raise ValueError(f"Unknown optimizer: {optimizer_cfg.name}")
 
+def build_scheduler(optimizer, scheduler_cfg):
+    if scheduler_cfg is None:
+        return None
+    
+    if not scheduler_cfg.get("enabled", False):
+        return None
+    
+    params = dict(scheduler_cfg.params)
+
+    if scheduler_cfg.name == "cosine_annealing":
+        return torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer,
+            **params,
+        )
+
+    raise ValueError(
+        f"Unknown scheduler: {scheduler_cfg.name}"
+    )
+
 def evaluate_pytorch_model(model, dataloader, loss_fn, device):
     model.eval()
 
@@ -184,6 +203,13 @@ def train_pytorch_model(
     optimizer = build_optimizer(
         model=model,
         optimizer_cfg=dl_cfg.optimizer,
+    )
+
+    scheduler_cfg = dl_cfg.get("scheduler")
+
+    scheduler = build_scheduler(
+        optimizer=optimizer,
+        scheduler_cfg=scheduler_cfg,
     )   
 
     history = []
@@ -198,6 +224,8 @@ def train_pytorch_model(
         # на eval во время подсчёта метрик, если выполняется условие,
         # поэтому модель надо возвращать обратно в train режим.
         model.train()
+
+        current_learning_rate = optimizer.param_groups[0]["lr"]
 
         epoch_loss = 0.0
         correct_predictions = 0.0
@@ -235,9 +263,14 @@ def train_pytorch_model(
 
         row = {
             "epoch": epoch + 1,
+            "learning_rate": current_learning_rate,
             "train_loss": train_loss,
             "train_accuracy": train_accuracy,
         }
+
+        # Шаг на каждой эпохе.
+        if scheduler is not None:
+            scheduler.step()
 
         should_evaluate = (
             valid_dataloader is not None
@@ -274,7 +307,15 @@ def train_pytorch_model(
                     "epoch": best_epoch,
 
                     "model_state_dict": copy.deepcopy(model.state_dict()),
-                    "optimizer_state_dict": copy.deepcopy(optimizer.state_dict()),
+                    "optimizer_state_dict": copy.deepcopy(
+                        optimizer.state_dict()
+                        ),
+                    
+                    "scheduler_state_dict": (
+                        copy.deepcopy(scheduler.state_dict())
+                        if scheduler is not None
+                        else None
+                    ),
 
                     "model_name": model_cfg.name,
                     "model_type": "pytorch",
@@ -283,6 +324,18 @@ def train_pytorch_model(
 
                     "optimizer_name": dl_cfg.optimizer.name,
                     "optimizer_params": dict(dl_cfg.optimizer.params),
+
+                    "scheduler_name": (
+                        scheduler_cfg.name
+                        if scheduler is not None
+                        else None
+                    ),
+
+                    "scheduler_params": (
+                        dict(scheduler_cfg.params)
+                        if scheduler is not None
+                        else {}
+                    ),
 
                     "loss_name": dl_cfg.loss.name,
                     "loss_params": dict(dl_cfg.loss.params),
@@ -332,7 +385,15 @@ def train_pytorch_model(
         "epoch": num_epochs,
 
         "model_state_dict": copy.deepcopy(model.state_dict()),
-        "optimizer_state_dict": copy.deepcopy(optimizer.state_dict()),
+        "optimizer_state_dict": copy.deepcopy(
+            optimizer.state_dict()
+            ),
+                
+        "scheduler_state_dict": (
+            copy.deepcopy(scheduler.state_dict())
+            if scheduler is not None
+            else None
+        ),
 
         "model_name": model_cfg.name,
         "model_type": "pytorch",
@@ -341,6 +402,18 @@ def train_pytorch_model(
 
         "optimizer_name": dl_cfg.optimizer.name,
         "optimizer_params": dict(dl_cfg.optimizer.params),
+
+        "scheduler_name": (
+            scheduler_cfg.name
+            if scheduler is not None
+            else None
+        ),
+
+        "scheduler_params": (
+            dict(scheduler_cfg.params)
+            if scheduler is not None
+            else {}
+        ),
 
         "loss_name": dl_cfg.loss.name,
         "loss_params": dict(dl_cfg.loss.params),
@@ -357,6 +430,15 @@ def train_pytorch_model(
         model.load_state_dict(best_checkpoint["model_state_dict"])
         # Сохраняем для возможности возобновления обучения с этой точки.
         optimizer.load_state_dict(best_checkpoint["optimizer_state_dict"])
+
+        if (
+            scheduler is not None
+            and best_checkpoint["scheduler_state_dict"] is not None
+        ):
+            scheduler.load_state_dict(
+                best_checkpoint["scheduler_state_dict"]
+            )
+
         checkpoint = best_checkpoint
     else:
         checkpoint = final_checkpoint

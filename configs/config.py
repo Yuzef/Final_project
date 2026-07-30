@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "52_mlp_h16_relu_adamw_lr1e-4",
+        "experiment_name": "60_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -139,7 +139,7 @@ config_dict = {
 
         "models": [
             {
-                "name": "dnn_mlp_h16_relu_adamw",
+                "name": "dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
@@ -167,7 +167,7 @@ config_dict = {
             "mixed_precision": False, # подключим после BL запуска.
             "verbose": False,
             # "early_stopping_epochs": 5,
-            "lr": 1e-4,
+            "lr": 8e-4,
             
         },
         "checkpoint":{
@@ -189,7 +189,7 @@ config_dict = {
             "drop_last": False, # Ставлю False, т.к. dataset маленький.
         },
         "optimizer": {
-            "name": "adamw",
+            "name": "adam",
             "params": {
                 "lr": "${dl.training.lr}",
                 # инерция оптимизатора
@@ -198,6 +198,16 @@ config_dict = {
                 "weight_decay": 0.0001,
             },
         },
+        "scheduler": {
+            "enabled": True,
+            "name": "cosine_annealing",
+            "params": {
+                # Сколько раз вызывать scheduler.
+                # Здесь по 1 разу после каждой эпохи. 
+                "T_max": "${dl.training.num_epochs}",
+                "eta_min": 1e-6,
+            }
+        },
         "loss": {
             # CrossEntropyLoss потому что он подойдёт потом под расширение
             # на многоклассовую классификацию - более универсальный pipeline,
@@ -205,6 +215,7 @@ config_dict = {
             # бинарной классификации, так как он считает 2 logits, а не один. 
             "name": "cross_entropy",
             "params": {
+                "label_smoothing": 0.1,
             }
         },
     },

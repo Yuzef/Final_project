@@ -1,0 +1,2 @@
+model_name,artifact_path
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01,trained_models/60_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01/dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01.joblib

@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01,0.8250386707069606,0.033886286645184824,trained_models/60_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01/dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01_BEST.joblib,16

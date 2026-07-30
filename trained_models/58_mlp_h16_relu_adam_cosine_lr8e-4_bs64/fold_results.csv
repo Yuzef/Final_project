@@ -1,0 +1,6 @@
+model_name,model_type,fold,params,metric,score,selected_epoch,selected_valid_loss
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64,pytorch,0,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}",accuracy,0.8192090395480226,43,0.4246251153743873
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64,pytorch,1,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}",accuracy,0.8578947368421053,43,0.38750090567689194
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64,pytorch,2,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}",accuracy,0.8734939759036144,43,0.3541500816144139
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64,pytorch,3,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}",accuracy,0.7945945945945946,43,0.4811779950116132
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64,pytorch,4,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}",accuracy,0.7803468208092486,43,0.49064169488201254

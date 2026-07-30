@@ -1,0 +1,27 @@
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs64:
+BEST MODEL
+model_type: pytorch
+params: {'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.0, 'output_dim': 2}
+full_train_epochs: 43
+network_structure:
+TitanicMLPNet(
+  (layers): Sequential(
+    (0): Linear(in_features=12, out_features=16, bias=True)
+    (1): ReLU()
+    (2): Dropout(p=0.0, inplace=False)
+    (3): Linear(in_features=16, out_features=2, bias=True)
+  )
+)
+
+fold 1: accuracy = 0.819209
+fold 2: accuracy = 0.857895
+fold 3: accuracy = 0.873494
+fold 4: accuracy = 0.794595
+fold 5: accuracy = 0.780347
+mean: 0.825108
+std: 0.039955
+-------------------
+
+Execution time:
+formatted: 00:00:19.065
+total_seconds: 19.065

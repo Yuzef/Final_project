@@ -1,0 +1,2 @@
+model_name,mean,std
+dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs16,0.8253896973930269,0.0350469504908656
