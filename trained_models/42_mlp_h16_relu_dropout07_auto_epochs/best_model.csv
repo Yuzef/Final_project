@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+42_mlp_h16_relu_dropout07_auto_epochs,0.7883892970767415,0.05986744054981344,trained_models/42_mlp_h16_relu_dropout07_auto_epochs/42_mlp_h16_relu_dropout07_auto_epochs_BEST.joblib,150

@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "39_mlp_h16_relu_dropout01_auto_epochs",
+        "experiment_name": "42_mlp_h16_relu_dropout07_auto_epochs",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -139,14 +139,14 @@ config_dict = {
 
         "models": [
             {
-                "name": "dnn_mlp_h16_relu_dropout01",
+                "name": "42_mlp_h16_relu_dropout07_auto_epochs",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
                     "architecture": "mlp",
                     "hidden_dim": 16,
                     "activation": "relu",
-                    "dropout": 0.1,
+                    "dropout": 0.7,
                     "output_dim": "${general.num_classes}",
                 },
             },

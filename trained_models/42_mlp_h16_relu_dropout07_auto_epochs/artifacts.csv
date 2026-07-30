@@ -1,0 +1,2 @@
+model_name,artifact_path
+42_mlp_h16_relu_dropout07_auto_epochs,trained_models/42_mlp_h16_relu_dropout07_auto_epochs/42_mlp_h16_relu_dropout07_auto_epochs.joblib

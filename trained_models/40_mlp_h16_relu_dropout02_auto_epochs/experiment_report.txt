@@ -1,0 +1,17 @@
+40_mlp_h16_relu_dropout02_auto_epochs:
+BEST MODEL
+model_type: pytorch
+params: {'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.2, 'output_dim': 2}
+full_train_epochs: 108
+fold 1: accuracy = 0.819209
+fold 2: accuracy = 0.847368
+fold 3: accuracy = 0.861446
+fold 4: accuracy = 0.816216
+fold 5: accuracy = 0.751445
+mean: 0.819137
+std: 0.042361
+-------------------
+
+Execution time:
+formatted: 00:0035.751
+total_seconds: 35.751

@@ -4,7 +4,14 @@ from pathlib import Path
 
 
 
-def save_experiment_logs(results_df, summary, artifact_paths, best_model_info, cfg):
+def save_experiment_logs(
+    results_df,
+    summary,
+    artifact_paths,
+    best_model_info,
+    model_structures,
+    cfg,
+):
     """
     Сохраняет config, fold-метрики, summary, пути к artifacts
     и информацию о лучшей модели эксперимента.
@@ -71,6 +78,7 @@ def save_experiment_logs(results_df, summary, artifact_paths, best_model_info, c
             results_df=results_df,
             summary=summary,
             best_model_info=best_model_info,
+            model_structures=model_structures,
             experiment_dir=experiment_dir,
         )
 
@@ -78,7 +86,13 @@ def save_experiment_logs(results_df, summary, artifact_paths, best_model_info, c
 
     return saved_paths
 
-def save_readable_report(results_df, summary, best_model_info, experiment_dir):
+def save_readable_report(
+    results_df,
+    summary,
+    best_model_info,
+    model_structures,
+    experiment_dir,
+):
     """
     Сохраняет человекочитаемый отчёт по результатам эксперимента.
     """
@@ -101,7 +115,17 @@ def save_readable_report(results_df, summary, best_model_info, experiment_dir):
             model_type == "pytorch"
             and best_model_info.get("full_train_epochs") is not None
         ):
-            lines.append(f"full_train_epochs: {best_model_info['full_train_epochs']}")
+            lines.append(
+                f"full_train_epochs: "
+                f"{best_model_info['full_train_epochs']}"
+            )
+        
+        model_structure = model_structures.get(model_name)
+
+        if model_structure is not None:
+            lines.append("network_structure:")
+            lines.extend(model_structure.splitlines())
+            lines.append("")
 
         for row in model_results.sort_values("fold").itertuples(index=False):
             lines.append(
@@ -156,7 +180,7 @@ def append_execution_time_to_report(cfg, execution_time_seconds):
         # f—число с плавающей точкой;
         # .3—три цифры после точки.
         f"{hours:02d}:"
-        f"{minutes:02d}"
+        f"{minutes:02d}:"
         f"{seconds:06.3f}"
     )
     # formatted_time = "01:02:07.416"

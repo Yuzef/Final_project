@@ -1,0 +1,6 @@
+model_name,model_type,fold,params,metric,score,selected_epoch,selected_valid_loss
+42_mlp_h16_relu_dropout07_auto_epochs,pytorch,0,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.7, 'output_dim': 2}",accuracy,0.7796610169491526,150,0.4797185017900952
+42_mlp_h16_relu_dropout07_auto_epochs,pytorch,1,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.7, 'output_dim': 2}",accuracy,0.8421052631578947,150,0.4516177127235814
+42_mlp_h16_relu_dropout07_auto_epochs,pytorch,2,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.7, 'output_dim': 2}",accuracy,0.8373493975903614,150,0.42966412636170903
+42_mlp_h16_relu_dropout07_auto_epochs,pytorch,3,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.7, 'output_dim': 2}",accuracy,0.7891891891891892,150,0.5097413667150446
+42_mlp_h16_relu_dropout07_auto_epochs,pytorch,4,"{'architecture': 'mlp', 'hidden_dim': 16, 'activation': 'relu', 'dropout': 0.7, 'output_dim': 2}",accuracy,0.6936416184971098,150,0.5452745763552671

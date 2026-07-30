@@ -5,7 +5,6 @@ from utils.config_loading import load_config
 from configs.config import config
 from utils.modeling import run_modeling
 from utils.train_validation_splitting import iter_preprocessed_folds
-from utils.experiment_logging import save_experiment_logs
 from utils.inference import create_submission_from_artifact
 from utils.training_visualization import create_training_visualizations
 
@@ -32,7 +31,15 @@ def main():
 
     train_df = pd.read_csv(cfg.paths.train_csv)
 
-    results_df, summary, artifact_paths, best_model_info, training_history_df, full_train_history_df = run_modeling(
+    (
+        results_df,
+        summary,
+        artifact_paths,
+        best_model_info,
+        training_history_df,
+        full_train_history_df,
+        model_structures,
+    ) = run_modeling(
         df=train_df,
         cfg=cfg,
         folds_iterator=iter_preprocessed_folds,
@@ -54,6 +61,7 @@ def main():
         summary=summary,
         artifact_paths=artifact_paths,
         best_model_info=best_model_info,
+        model_structures=model_structures,
         cfg=cfg,
     )
 
