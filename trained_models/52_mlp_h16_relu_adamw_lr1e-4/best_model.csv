@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+dnn_mlp_h16_relu_adamw,0.823913374485729,0.03444055583688543,trained_models/52_mlp_h16_relu_adamw_lr1e-4/dnn_mlp_h16_relu_adamw_BEST.joblib,117

@@ -1,0 +1,2 @@
+model_name,mean,std
+dnn_mlp_h16_relu_sgd,0.8254873097277171,0.03957678657126176

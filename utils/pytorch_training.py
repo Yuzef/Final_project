@@ -51,6 +51,12 @@ def build_optimizer(model, optimizer_cfg):
             **params,
         )
     
+    if optimizer_cfg.name == "adamw":
+        return torch.optim.AdamW(
+            model.parameters(),
+            **params,
+        )
+    
     if optimizer_cfg.name == "sgd":
         return torch.optim.SGD(
             model.parameters(),

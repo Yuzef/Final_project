@@ -1,0 +1,2 @@
+model_name,artifact_path
+dnn_mlp_h16_tanh,trained_models/48_mlp_h16_tanh_maxepochs200_eval1/dnn_mlp_h16_tanh.joblib

@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "47_mlp_h16_sigmoid_auto_epochs",
+        "experiment_name": "52_mlp_h16_relu_adamw_lr1e-4",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -139,13 +139,13 @@ config_dict = {
 
         "models": [
             {
-                "name": "dnn_mlp_h16_sigmoid",
+                "name": "dnn_mlp_h16_relu_adamw",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
                     "architecture": "mlp",
                     "hidden_dim": 16,
-                    "activation": "sigmoid",
+                    "activation": "relu",
                     "dropout": 0.0,
                     "output_dim": "${general.num_classes}",
                 },
@@ -162,7 +162,7 @@ config_dict = {
             "epoch_selection_metric": "valid_accuracy",
             "epoch_selection_mode": "max",
             # Рассчет метрик на валидации раз в n epochs.
-            "eval_every_n_epochs": 2,
+            "eval_every_n_epochs": 1,
             "device": "auto", # код сам выберет cuda / mps / cpu
             "mixed_precision": False, # подключим после BL запуска.
             "verbose": False,
@@ -189,9 +189,11 @@ config_dict = {
             "drop_last": False, # Ставлю False, т.к. dataset маленький.
         },
         "optimizer": {
-            "name": "adam",
+            "name": "adamw",
             "params": {
                 "lr": "${dl.training.lr}",
+                # инерция оптимизатора
+                # "momentum": 0.9,
                 # Регуляризация.
                 "weight_decay": 0.0001,
             },

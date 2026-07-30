@@ -1,0 +1,2 @@
+model_name,artifact_path
+dnn_mlp_h16_relu_adamw,trained_models/52_mlp_h16_relu_adamw_lr1e-4/dnn_mlp_h16_relu_adamw.joblib
