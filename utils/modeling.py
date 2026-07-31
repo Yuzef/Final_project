@@ -141,6 +141,71 @@ def save_model_artifact(artifact, cfg, model_name):
 
     return artifact_path
 
+def prepare_pytorch_features(
+    X_train,
+    X_valid,
+    preprocessing_state,
+    scale_features,
+):
+    encoding_type = preprocessing_state.get(
+        "categorical_encoding_type"
+    )
+
+    if encoding_type == "embedding":
+        categorical_columns = list(
+            preprocessing_state["categorical_output_columns"]
+            )
+        categorical_cardinalities = dict(
+            preprocessing_state["embedding_cardinalities"]
+        )
+    else:
+        # После one-hot все итоговые признаки
+        # являются обычными числовыми признаками.
+        categorical_columns = []
+        categorical_cardinalities = {}
+
+    numerical_columns = [
+        column
+        for column in X_train.columns
+        if column not in categorical_columns
+    ]
+
+    feature_metadata = {
+        "numerical_columns": numerical_columns,
+        "categorical_columns": categorical_columns,
+        "categorical_cardinalities": categorical_cardinalities
+    }
+
+    X_train_prepared = X_train.copy()
+
+    X_valid_prepared = (
+        X_valid.copy()
+        if X_valid is not None
+        else None
+    )
+
+    scaler = None
+
+    if scale_features and numerical_columns:
+        scaler = StandardScaler()
+
+        X_train_prepared[numerical_columns] = (
+            scaler.fit_transform(X_train[numerical_columns])
+        )
+
+        if X_valid_prepared is not None:
+            X_valid_prepared[numerical_columns] = (
+                scaler.transform(X_valid[numerical_columns])
+            )
+    
+    return (
+        X_train_prepared,
+        X_valid_prepared,
+        scaler,
+        feature_metadata,
+    )
+
+
 def save_pytorch_model_artifact(artifact, checkpoint, cfg, model_name):
     output_dir = (
         Path(cfg.paths.trained_models)
@@ -257,15 +322,22 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
     # Для sklearn scaler будет None, 
     # потому что sklearn-scaling уже внутри Pipeline.
     scaler = None
+    feature_metadata = None
     full_train_history = []
     model_structure = None
 
     if model_cfg.type == "pytorch":
-        if cfg.modeling.scale_features:
-            scaler = StandardScaler()
-            X_train_for_model = scaler.fit_transform(X_train)
-        else:
-            X_train_for_model = X_train
+        (
+            X_train_for_model,
+            _, # При full train validation нет.
+            scaler,
+            feature_metadata
+        ) = prepare_pytorch_features(
+            X_train=X_train,
+            X_valid=None,
+            preprocessing_state=preprocessing_state,
+            scale_features=(cfg.modeling.scale_features)
+        )
 
         model, history, training_info, checkpoint = train_pytorch_model(
             X_train=X_train_for_model,
@@ -316,6 +388,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
         # в .joblib только служебная информация. 
         artifact.pop("model")
         artifact["training_info"] = training_info
+        artifact["feature_metadata"] = feature_metadata
 
         artifact_path = save_pytorch_model_artifact(
             artifact=artifact,
@@ -364,14 +437,23 @@ def run_modeling(df, cfg, folds_iterator):
             # Архитектурно отделяем Pytorch от sklearn 
             # - не используем build_model, если модель типа PyTorch.
             if model_cfg.type == "pytorch":
-                if cfg.modeling.scale_features:
-                    scaler = StandardScaler()
-                    X_train_for_model = scaler.fit_transform(fold_data["X_train"])
-                    X_valid_for_model = scaler.transform(fold_data["X_valid"])
-                else:
-                    X_train_for_model = fold_data["X_train"]
-                    X_valid_for_model = fold_data["X_valid"]
-
+                (
+                    X_train_for_model,
+                    X_valid_for_model,
+                    _, # scaler отдельного фолда не интересен для запоминания
+                       # потом уже инетерсен scaler всей модели
+                       # из full train для воспроизводимости.
+                    feature_metadata,
+                ) = prepare_pytorch_features(
+                    X_train=fold_data["X_train"],
+                    X_valid=fold_data["X_valid"],
+                    preprocessing_state=(
+                        fold_data["preprocessing_state"]
+                    ),
+                    scale_features=(
+                        cfg.modeling.scale_features
+                    ),
+                )
 
                 model, history, best_training_info, _ = train_pytorch_model(
                     X_train=X_train_for_model,

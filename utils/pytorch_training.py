@@ -4,7 +4,7 @@ import copy
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from utils.pytorch_models import TitanicMLPNet
+from utils.pytorch_models import TitanicMLPNet, TitanicEmbeddingMLPNet
 
 def set_random_seed(seed):
     np.random.seed(seed)
@@ -84,6 +84,28 @@ def build_scheduler(optimizer, scheduler_cfg):
         f"Unknown scheduler: {scheduler_cfg.name}"
     )
 
+def build_feature_tensors(
+    X,
+    numerical_columns,
+    categorical_columns,
+):
+    numerical_columns = list(numerical_columns)
+
+    categorical_columns = list(categorical_columns)
+
+    numerical_values = X[numerical_columns].to_numpy(dtype=np.float32)
+    numerical_tensor = torch.tensor(numerical_values, dtype=torch.float32)
+    
+    if categorical_columns:
+        categorical_values = X[categorical_columns].to_numpy(dtype=np.int64)
+        categorical_tensor = torch.tensor(categorical_values, dtype=torch.long)
+    
+    else:
+        # Обычная OHE не имеет отдельного категориального тензора.
+        categorical_tensor = torch.empty((len(X), 0), dtype=torch.long)
+    
+    return numerical_tensor, categorical_tensor
+
 def evaluate_pytorch_model(model, dataloader, loss_fn, device):
     model.eval()
 
@@ -119,6 +141,7 @@ def train_pytorch_model(
     model_cfg,
     dl_cfg,
     seed,
+    feature_metadata,
     X_valid=None,
     y_valid=None,
     num_epochs=None,
@@ -126,9 +149,10 @@ def train_pytorch_model(
     set_random_seed(seed) 
     device = resolve_device(dl_cfg.training.device)
 
-    # numpy нужен как мост из pandas-таблиц в чистые числовые tensors.
-    X_np = np.asarray(X_train, dtype=np.float32)
-    y_np = np.asarray(y_train, dtype=np.int64)    
+    # Создание тензоров
+    numerical_columns = list(feature_metadata["numerical_columns"])
+    categorical_columns = list()
+       
 
     # Кол-во входных признаков.
     input_dim = X_np.shape[1]

@@ -430,6 +430,9 @@ def fit_preprocessing(df, cfg):
         state["categorical_encoder"] = encoder
         state["categorical_input_columns"] = categorical_columns
         state["categorical_output_columns"] = categorical_output_columns
+        state["categorical_encoding_type"] = (
+            "embedding" if encoding_cfg.use_embedding else "one_hot"
+        )
 
     if cfg.preprocessing.fare.enabled:
         if cfg.preprocessing.fare.strategy == "median":

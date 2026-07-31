@@ -1,5 +1,5 @@
 import torch
-from torch import embedding_renorm_, nn
+from torch import nn
 
 def get_activation(name):
     if name == "relu":
@@ -145,7 +145,7 @@ class TitanicEmbeddingMLPNet(nn.Module):
         embedded_features = [
             self.embeddings[column](
                 # Берём все строки батча по конкретному столбцу
-                categorical_features[:, column_index,]
+                categorical_features[:, column_index]
             )
             for column_index, column in enumerate(self.categorical_columns)
         ]
