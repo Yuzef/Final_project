@@ -1,5 +1,26 @@
 import pandas as pd
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import (
+    OneHotEncoder,
+    # преобразует строки в индексы, которые впоследствии получит nn.Embedding
+    OrdinalEncoder,
+)
+
+def validate_categorical_encoding_config(encoding_cfg):
+    if not encoding_cfg.enabled:
+        return
+    
+    enabled_methods = sum ([
+        encoding_cfg.use_embedding,
+        encoding_cfg.use_one_hot_encoding,
+    ])
+
+    if enabled_methods != 1:
+        raise ValueError(
+            "Exactly one categorical encoding method "
+            "must be enabled: use_embedding or "
+            "use_one_hot_encoding."
+        )
+
 
 def fill_embarked(df, cfg, state=None):
     """
@@ -216,7 +237,7 @@ def create_fare_range(df, cfg, state=None):
     
     return df
 
-def encode_categorical_columns(df, cfg, state):
+def encode_categorical_columns(df, encoding_cfg, state):
     """
     Кодирует категориальные признаки:
     - mapping: ручное преобразование значений в числа ("Sex")
@@ -224,11 +245,11 @@ def encode_categorical_columns(df, cfg, state):
     """
     df = df.copy()
 
-    if not cfg.enabled:
+    if not encoding_cfg.enabled:
         return df
     
-    if cfg.mapping.enabled:
-        for column, mapping in cfg.mapping.columns.items():
+    if encoding_cfg.mapping.enabled:
+        for column, mapping in encoding_cfg.mapping.columns.items():
             if column not in df.columns:
                 raise ValueError(f"Column for mapping encoding not found: {column}")
             # Пр-ка есть ли в колонке значения,
@@ -241,31 +262,58 @@ def encode_categorical_columns(df, cfg, state):
                 )
             df[column] = df[column].map(mapping).astype(int)
 
-    # Исходные категориальные колонки заменяются числовыми бинарными признаками,
-    # которые модель может использовать для обучения.
-    if cfg.one_hot.enabled:
-        one_hot_columns = state["one_hot_columns"]
-        encoder = state["one_hot_encoder"]
+    validate_categorical_encoding_config(encoding_cfg)
 
-        # содержит числа 0 и 1
-        encoded_values = encoder.transform(df[one_hot_columns])
-        encoded_columns = encoder.get_feature_names_out(one_hot_columns)
+    categorical_columns = state["categorical_input_columns"]
+    categorical_output_columns = state["categorical_output_columns"]
+    encoder = state["categorical_encoder"]
 
-        # Преобразуем NumPy-массив обратно в pandas DataFrame.
+    if encoding_cfg.use_one_hot_encoding:
+        encoded_values = encoder.transform(df[categorical_columns])
+
         encoded_df = pd.DataFrame(
             encoded_values,
-            columns=encoded_columns,
-            # сохраняет исходные индексы строк.
+            columns=categorical_output_columns,
+            # Сохраняем индексы исходного df.
             index=df.index,
         )
-        # Удаляем исходные категориальные колонки.
-        df = df.drop(columns=one_hot_columns)
-        # означает: приклеить encoded_df справа от df.
-        df = pd.concat([df, encoded_df], axis=1)
-    
+        # Удаляем старые текстовые колонки.
+        df = df.drop(
+            columns=categorical_columns
+        )
+
+        df = pd.concat(
+            [df, encoded_df],
+            axis=1,
+        )
+
+    elif encoding_cfg.use_embedding:
+        encoded_values = encoder.transform(
+            df[categorical_columns]
+        )
+
+        # OrdinalEncoder:
+        # неизвестная категория = -1
+        #
+        # После +1:
+        # неизвестная = 0
+        # известные = 1, 2, 3...
+
+        encoded_values = encoded_values + 1
+
+        encoded_df = pd.DataFrame(
+            encoded_values,
+            columns=categorical_output_columns,
+            index=df.index,
+            dtype=int,
+        )
+
+        df[categorical_output_columns] = encoded_df
+
+
     return df
 
-def select_model_features(df, cfg):
+def select_model_features(df, features_cfg, state,):
     """
     Оставляет только признаки, которые должны пойти в модель:
 
@@ -274,16 +322,13 @@ def select_model_features(df, cfg):
     """
     df = df.copy()
 
-    feature_columns = list(cfg.use_columns)
+    feature_columns = list(features_cfg.use_columns)
 
-    for prefix in cfg.include_prefixes:
-        prefix_columns = [
-            column
-            for column in df.columns
-            if column.startswith(prefix)
-        ]
-        feature_columns.extend(prefix_columns)
-    
+    feature_columns.extend(state.get("categorical_output_columns", []))
+
+    # Защита от повторяющихся названий.
+    feature_columns = list(dict.fromkeys(feature_columns))
+
     missing_columns = [
         column
         for column in feature_columns
@@ -325,28 +370,66 @@ def fit_preprocessing(df, cfg):
     if cfg.preprocessing.initial.enabled:
         fit_df = create_initial_column(fit_df, cfg.preprocessing.initial)
 
-    # Фиксируем OHE с помощью sklearn
-    if cfg.preprocessing.categorical_encoding.one_hot.enabled:
-        one_hot_columns = list(cfg.preprocessing.categorical_encoding.one_hot.columns)
+    encoding_cfg = (
+        cfg.preprocessing.categorical_encoding
+    )
 
-        encoder = OneHotEncoder(
-            # вернуть обычный NumPy-массив,
-            # на больших данных с большим числом категорий
-            # лучше часто оставлять значение по умолчанию.
-            sparse_output=False,
-            # Для неизвестного значения encoder просто поставит нули
-            # во всех one-hot колонках этого признака.
-            handle_unknown="ignore",
-            dtype=int,
-            drop="first"
-            if cfg.preprocessing.categorical_encoding.one_hot.drop_first
-            else None,
+    validate_categorical_encoding_config(encoding_cfg)
+
+    if encoding_cfg.enabled:
+        categorical_columns = list(
+            encoding_cfg.columns
         )
 
-        encoder.fit(fit_df[one_hot_columns])
+        if encoding_cfg.use_one_hot_encoding:
+            encoder = OneHotEncoder(
+                # вернуть обычный NumPy-массив,
+                # на больших данных с большим числом категорий
+                # лучше часто оставлять значение по умолчанию.
+                sparse_output=False,
+                # Для неизвестного значения encoder просто поставит нули
+                # во всех one-hot колонках этого признака.
+                handle_unknown="ignore",
+                dtype=int,
+                drop=(
+                    "first"
+                    if encoding_cfg.one_hot_params.drop_first
+                    else None
+                ),
+            )
 
-        state["one_hot_encoder"] = encoder
-        state["one_hot_columns"] = one_hot_columns
+            encoder.fit(fit_df[categorical_columns])
+
+            # Имена колонок немного изменятся - станут с нижнем подчёркиванием.
+            categorical_output_columns = (
+                encoder.get_feature_names_out(categorical_columns).tolist()
+            )
+        
+        elif encoding_cfg.use_embedding:
+            encoder = OrdinalEncoder(
+                handle_unknown="use_encoded_value",
+                unknown_value=-1,
+                dtype=int,
+            )
+
+            encoder.fit(fit_df[categorical_columns])
+
+            # После OrdinalEncoder названия не меняются.
+            categorical_output_columns = categorical_columns
+            
+            # Считается количество категорий для каждой колонки
+            # +1 для неизвестных категорий. 
+            state["embedding_cardinalities"] = {
+                column: len(categories) + 1
+                for column, categories in zip(
+                    categorical_columns,
+                    encoder.categories_,
+                )
+            }
+        
+        state["categorical_encoder"] = encoder
+        state["categorical_input_columns"] = categorical_columns
+        state["categorical_output_columns"] = categorical_output_columns
 
     if cfg.preprocessing.fare.enabled:
         if cfg.preprocessing.fare.strategy == "median":
@@ -472,7 +555,11 @@ def preprocess(df, cfg, state):
             df, cfg.preprocessing.categorical_encoding, state
             )
 
-    df = select_model_features(df, cfg.preprocessing.features)
+    df = select_model_features(
+        df,
+        features_cfg=cfg.preprocessing.features,
+        state=state,
+    )
 
     return df
 

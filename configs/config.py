@@ -54,6 +54,18 @@ config_dict = {
         },
         "categorical_encoding": {
             "enabled": True,
+
+            "use_embedding": True,
+            "use_one_hot_encoding": False,
+
+            # Одни и те же категориальные признаки
+            # либо кодируем one-hot, либо передаём в Embedding.
+            "columns": [
+                "Embarked",
+                "Initial",
+            ],
+
+            
             "mapping": {
                 "enabled": True, # False for pure catboost native categorical.
                 "columns": {
@@ -63,9 +75,8 @@ config_dict = {
                     },
                 },
             },
-            "one_hot": {
-                "enabled": True,
-                "columns": ["Embarked", "Initial"],
+            # Используется только при one_hot_encoding.
+            "one_hot_params": {
                 "drop_first": True,   # для LogisticRegression можно попробовать
                                       # поставить True
             },
@@ -114,13 +125,10 @@ config_dict = {
                 "Fare_Range",   # feature engineering
                 "Family_Size",  # feature engineering
                 "Alone",        # feature engineering
-                # "Embarked",   # for catboost
-                # "Initial",    # for catboost
+                # "Embarked",   # categorical_encoding
+                # "Initial",    # categorical_encoding
             ],
-            "include_prefixes": [ # columns after one-hot-encoding
-                "Embarked_",
-                "Initial_",
-            ],
+          
             # "cat_features": [
             #     "Sex", "Embarked", "Initial",
             #     ]
