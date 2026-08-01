@@ -1,4 +1,5 @@
 from pathlib import Path
+from platform import architecture
 
 import joblib
 import torch
@@ -6,7 +7,7 @@ import pandas as pd
 
 from utils.preprocessing import preprocess
 from utils.pytorch_training import predict_pytorch_model
-from utils.pytorch_models import TitanicMLPNet
+from utils.pytorch_models import TitanicMLPNet, TitanicEmbeddingMLPNet
 
 def create_submission_from_artifact(test_df, cfg):
     """
@@ -43,14 +44,13 @@ def create_submission_from_artifact(test_df, cfg):
 
     # Разделение на ветки PyTorch и sklearn (разные ф-ции для predictions).
     if artifact["model_type"] == "pytorch":
-        # inference использует тот же scaler, который был обучен на full train.
-        scaler = artifact.get("scaler")
-        if scaler is not None:
-            X_test = scaler.transform(X_test)
-
         checkpoint = torch.load(
             artifact["checkpoint_path"],
             map_location="cpu",
+        )
+
+        feature_metadata = checkpoint.get(
+            "feature_metadata", artifact.get("feature_metadata")
         )
 
         model = TitanicMLPNet(
@@ -61,13 +61,77 @@ def create_submission_from_artifact(test_df, cfg):
             dropout=checkpoint["model_params"].get("dropout", 0.0),
         )
 
+        # Поддержка старых обычных MLP-артефактов,
+        # в которых feature_metadata ещё не сохранялась.
+        if feature_metadata is None:
+            feature_metadata = {
+                "numerical_columns": list(X_test.columns),
+                "categorical_columns": [],
+                "categorical_cardinalities": {},
+            }
+        
+        numerical_columns = list(
+            feature_metadata["numerical_columns"]
+        )
+        categorical_columns = list(
+            feature_metadata["categorical_columns"]
+        )
+        categorical_cardinalities = dict(
+            feature_metadata["categorical_cardinalities"]
+        )
+
+        # Scaler обучался только на numerical_columns.
+        # Категориальные индексы масштабировать нельзя.
+        scaler = artifact.get("scaler")
+
+        if scaler is not None:
+            X_test = X_test.copy()
+
+            X_test[numerical_columns] = scaler.transform(
+                X_test[numerical_columns]
+            )
+        
+        architecture = checkpoint.get("architecture", "mlp")
+
+        model_params = checkpoint["model_params"]
+
+        if architecture == "mlp":
+            model = TitanicMLPNet(
+                input_dim=checkpoint["input_dim"],
+                hidden_dim=model_params["hidden_dim"],
+                output_dim=checkpoint["output_dim"],
+                activation_name=model_params["activation"],
+                dropout=model_params.get("dropout", 0.0),
+            )
+        
+        elif architecture == "embedding_mlp":
+            model = TitanicEmbeddingMLPNet(
+                numerical_dim=checkpoint["input_dim"],
+                categorical_columns=categorical_columns,
+                categorical_cardinalities=(categorical_cardinalities),
+                embedding_dims=dict(model_params["embedding_dims"]),
+                hidden_dim=model_params["hidden_dim"],
+                output_dim=checkpoint["output_dim"],
+                activation_name=model_params["activation"],
+                dropout=model_params.get("dropout", 0.0),
+            )
+        
+        else:
+            raise ValueError(
+                "Unknown PyTorch architecture "
+                f"in checkpoint: {architecture}"
+            )
+
         model.load_state_dict(checkpoint["model_state_dict"])
 
         predictions = predict_pytorch_model(
             model=model,
             X=X_test,
             dl_cfg=cfg.dl,
+            feature_metadata=feature_metadata
         )
+
+    # ветка для sklearn.
     else:
         model = artifact["model"]
         predictions = model.predict(X_test)  

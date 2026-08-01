@@ -114,11 +114,15 @@ def evaluate_pytorch_model(model, dataloader, loss_fn, device):
     total_examples = 0
 
     with torch.no_grad():
-        for X_batch, y_batch in dataloader:
-            X_batch = X_batch.to(device)
+        for numerical_batch, categorical_batch, y_batch in dataloader:
+            numerical_batch = numerical_batch.to(device)
+            categorical_batch = categorical_batch.to(device)
             y_batch = y_batch.to(device)
 
-            logits = model(X_batch)
+            logits = model(
+                numerical_batch,
+                categorical_batch
+            )
             loss = loss_fn(logits, y_batch)
 
             predictions = torch.argmax(logits, dim=1)
@@ -151,30 +155,77 @@ def train_pytorch_model(
 
     # Создание тензоров
     numerical_columns = list(feature_metadata["numerical_columns"])
-    categorical_columns = list()
-       
+    categorical_columns = list(feature_metadata["categorical_columns"])
+    categorical_cardinalities = dict(
+        feature_metadata["categorical_cardinalities"]
+    ) 
 
-    # Кол-во входных признаков.
-    input_dim = X_np.shape[1]
+    (
+        numerical_tensor,
+        categorical_tensor
+    ) = build_feature_tensors(
+        X=X_train,
+        numerical_columns=numerical_columns,
+        categorical_columns=categorical_columns
+    )
+
+    target_tensor = torch.tensor(
+        np.asarray(y_train, dtype=np.int64), dtype=torch.long
+    )
+
+    numerical_dim = len(numerical_columns)
+    input_dim = numerical_dim
     output_dim = model_cfg.params.output_dim
 
-    if model_cfg.params.architecture != "mlp":
-        raise ValueError(
-            f"Unknown PyTorch architecture: {model_cfg.params.architecture}"
-        )
+    architecture = model_cfg.params.architecture
 
-    model = TitanicMLPNet(
-        input_dim=input_dim,
+    if model_cfg.params.architecture == "mlp":
+        if categorical_columns:
+            raise ValueError(
+                "architecture='mlp' cannot receive "
+                "separate categorical features. "
+                "Use one-hot encoding or "
+                "architecture='embedding_mlp'."
+            )
+
+        model = TitanicMLPNet(
+        input_dim=numerical_dim,
         hidden_dim=model_cfg.params.hidden_dim,
         output_dim=output_dim,
         activation_name=model_cfg.params.activation,
         dropout=model_cfg.params.get("dropout", 0.0),
-    ).to(device)
+        )    
+
+    elif architecture == "embedding_mlp":
+        if not categorical_columns:
+            raise ValueError(
+                "architecture='embedding_mlp' "
+                "requires categorical features."
+            )
+        
+        model = TitanicEmbeddingMLPNet(
+            numerical_dim=numerical_dim,
+            categorical_columns=categorical_columns,
+            categorical_cardinalities=categorical_cardinalities,
+            embedding_dims=dict(model_cfg.params.embedding_dims),
+            hidden_dim=model_cfg.params.hidden_dim,
+            output_dim=output_dim,
+            activation_name=(model_cfg.params.activation),
+            dropout=model_cfg.params.get("dropout", 0.0)
+        )
+    
+    else:
+        raise ValueError(
+            f"Unknown PyTorch architecture: {model_cfg.params.architecture}"
+        )
+    
+    model = model.to(device)
 
     # TensorDataset связывает X и y попарно:
     dataset = TensorDataset(
-        torch.tensor(X_np, dtype=torch.float32),
-        torch.tensor(y_np, dtype=torch.long),
+        numerical_tensor,
+        categorical_tensor,
+        target_tensor
     )
 
     dataloader = DataLoader(
@@ -193,13 +244,24 @@ def train_pytorch_model(
     valid_dataloader = None
 
     if X_valid is not None and y_valid is not None:
-        X_valid_np = np.asarray(X_valid, dtype=np.float32)
-        y_valid_np = np.asarray(y_valid, dtype=np.int64)
+        (
+            valid_numerical_tensor,
+            valid_categorical_tensor
+        ) = build_feature_tensors(
+            X=X_valid,
+            numerical_columns=numerical_columns,
+            categorical_columns=categorical_columns
+        )
 
+        valid_target_tensor = torch.tensor(
+            np.asarray(y_valid, dtype=np.int64), dtype=torch.long
+            )
+        
         valid_dataset = TensorDataset(
-            torch.tensor(X_valid_np, dtype=torch.float32),
-            torch.tensor(y_valid_np, dtype=torch.long)
-        )          
+            valid_numerical_tensor,
+            valid_categorical_tensor,
+            valid_target_tensor
+        )
 
         valid_dataloader = DataLoader(
             valid_dataset,
@@ -255,10 +317,11 @@ def train_pytorch_model(
         correct_predictions = 0.0
         total_examples = 0
 
-        for X_batch, y_batch in dataloader:
+        for numerical_batch, categorical_batch, y_batch in dataloader:
             # Переносим датасет батчами внутри цикла для
             # оптимизированной работы с памятью - "batch-wise transfer".
-            X_batch = X_batch.to(device)
+            numerical_batch = numerical_batch.to(device)
+            categorical_batch = categorical_batch.to(device)
             y_batch = y_batch.to(device)
 
             # В PyTorch градиенты по умолчанию накапливаются.
@@ -266,7 +329,7 @@ def train_pytorch_model(
             optimizer.zero_grad()
 
             # logits — это сырые score, не вероятности.
-            logits = model(X_batch)
+            logits = model(numerical_batch, categorical_batch)
             # Для CrossEntropyLoss не нужно заранее делать softmax.
             # Она сама внутри умеет работать с logits.
             loss = loss_fn(logits, y_batch)
@@ -368,6 +431,8 @@ def train_pytorch_model(
                     "input_dim": input_dim,
                     "output_dim": output_dim,
 
+                    "feature_metadata": copy.deepcopy(feature_metadata),
+
                     "valid_accuracy": best_valid_accuracy,
                     "valid_loss": best_valid_loss,
                 }
@@ -445,7 +510,9 @@ def train_pytorch_model(
         "seed": seed,
 
         "input_dim": input_dim,
-        "output_dim": output_dim,        
+        "output_dim": output_dim,
+
+        "feature_metadata": copy.deepcopy(feature_metadata)        
     }
 
     # Откатываем модель с лучшим state в режиме CV или
@@ -469,18 +536,25 @@ def train_pytorch_model(
 
     return model, history, best_training_info, checkpoint          
 
-def predict_pytorch_model(model, X, dl_cfg):
+def predict_pytorch_model(model, X, dl_cfg, feature_metadata):
     device = resolve_device(dl_cfg.training.device)
 
-    X_np = np.asarray(X, dtype=np.float32)
+    numerical_columns = list(feature_metadata["numerical_columns"])
+    categorical_columns = list(feature_metadata["categorical_columns"])
 
-    X_tensor = torch.tensor(
-        X_np,
-        dtype=torch.float32,
+    numerical_tensor, categorical_tensor = build_feature_tensors(
+        X=X,
+        numerical_columns=numerical_columns,
+        categorical_columns=categorical_columns
+    )
+
+    dataset = TensorDataset(
+        numerical_tensor,
+        categorical_tensor
     )
 
     dataloader = DataLoader(
-        X_tensor,
+        dataset,
         batch_size=dl_cfg.dataloader_params.batch_size,
         shuffle=False,
         drop_last=False,
@@ -498,9 +572,10 @@ def predict_pytorch_model(model, X, dl_cfg):
     predictions = []
 
     with torch.no_grad():
-        for X_batch in dataloader:
-            X_batch = X_batch.to(device)
-            logits = model(X_batch)
+        for numerical_batch, categorical_batch in dataloader:
+            numerical_batch = numerical_batch.to(device)
+            categorical_batch = categorical_batch.to(device)
+            logits = model(numerical_batch, categorical_batch)
             # dim=1 означает: ищем максимум по классам внутри каждой строки.
             # dim=0 -> идти по строкам сверху вниз
             # dim=1 -> идти по колонкам внутри строки

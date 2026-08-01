@@ -345,6 +345,7 @@ def train_and_save_full_model(df, cfg, model_cfg, num_epochs=None):
             model_cfg=model_cfg,
             dl_cfg=cfg.dl,
             seed=cfg.general.seed,
+            feature_metadata=feature_metadata,
             num_epochs=num_epochs,
         )
 
@@ -461,6 +462,7 @@ def run_modeling(df, cfg, folds_iterator):
                     model_cfg=model_cfg,
                     dl_cfg=cfg.dl,
                     seed=cfg.general.seed,
+                    feature_metadata=feature_metadata,
                     X_valid=X_valid_for_model,
                     y_valid=fold_data["y_valid"],
                 )

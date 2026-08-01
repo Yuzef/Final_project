@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "60_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01",
+        "experiment_name": "61_embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -147,15 +147,20 @@ config_dict = {
 
         "models": [
             {
-                "name": "dnn_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls01",
+                "name": "embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005",
                 "enabled": True,
                 "type": "pytorch",
                 "params": {
-                    "architecture": "mlp",
+                    "architecture": "embedding_mlp",
                     "hidden_dim": 16,
                     "activation": "relu",
                     "dropout": 0.0,
                     "output_dim": "${general.num_classes}",
+
+                    "embedding_dims": {
+                        "Embarked": 2,
+                        "Initial": 3
+                    }
                 },
             },
         ]
@@ -223,7 +228,7 @@ config_dict = {
             # бинарной классификации, так как он считает 2 logits, а не один. 
             "name": "cross_entropy",
             "params": {
-                "label_smoothing": 0.1,
+                "label_smoothing": 0.05,
             }
         },
     },
