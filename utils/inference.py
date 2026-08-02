@@ -53,14 +53,6 @@ def create_submission_from_artifact(test_df, cfg):
             "feature_metadata", artifact.get("feature_metadata")
         )
 
-        model = TitanicMLPNet(
-            input_dim=checkpoint["input_dim"],
-            hidden_dim=checkpoint["model_params"]["hidden_dim"],
-            output_dim=checkpoint["output_dim"],
-            activation_name=checkpoint["model_params"]["activation"],
-            dropout=checkpoint["model_params"].get("dropout", 0.0),
-        )
-
         # Поддержка старых обычных MLP-артефактов,
         # в которых feature_metadata ещё не сохранялась.
         if feature_metadata is None:
