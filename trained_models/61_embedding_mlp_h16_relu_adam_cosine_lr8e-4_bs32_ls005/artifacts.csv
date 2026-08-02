@@ -1,0 +1,2 @@
+model_name,artifact_path
+embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005,trained_models/61_embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005/embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005.joblib

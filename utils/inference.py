@@ -47,6 +47,8 @@ def create_submission_from_artifact(test_df, cfg):
         checkpoint = torch.load(
             artifact["checkpoint_path"],
             map_location="cpu",
+            # Явное указание безопасной загрузки (оно и так было по умолчанию).
+            weights_only=True,
         )
 
         feature_metadata = checkpoint.get(

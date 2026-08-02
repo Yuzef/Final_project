@@ -3,6 +3,7 @@ import torch
 import copy
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
+from omegaconf import OmegaConf
 
 from utils.pytorch_models import TitanicMLPNet, TitanicEmbeddingMLPNet
 
@@ -407,8 +408,11 @@ def train_pytorch_model(
                     "model_name": model_cfg.name,
                     "model_type": "pytorch",
                     "architecture": model_cfg.params.architecture,
-                    "model_params": dict(model_cfg.params),
-
+                    # OmegaConf.to_container(..., resolve=True) рекурсивно превращает и внешний конфиг,
+                    # и вложенный embedding_dims в обычные Python-объекты.
+                    "model_params": OmegaConf.to_container(
+                        model_cfg.params, resolve=True
+                    ),
                     "optimizer_name": dl_cfg.optimizer.name,
                     "optimizer_params": dict(dl_cfg.optimizer.params),
 
@@ -487,7 +491,9 @@ def train_pytorch_model(
         "model_name": model_cfg.name,
         "model_type": "pytorch",
         "architecture": model_cfg.params.architecture,
-        "model_params": dict(model_cfg.params),
+        "model_params": OmegaConf.to_container(
+            model_cfg.params, resolve=True
+        ),
 
         "optimizer_name": dl_cfg.optimizer.name,
         "optimizer_params": dict(dl_cfg.optimizer.params),

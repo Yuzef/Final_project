@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005,0.8284000517133012,0.03533550979023922,trained_models/61_embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005/embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005_BEST.joblib,50

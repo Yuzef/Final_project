@@ -1,0 +1,2 @@
+model_name,mean,std
+embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005,0.8284000517133012,0.03533550979023922
