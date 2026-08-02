@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+rf_500_depth5_leaf3,0.8360935686088957,0.038817160512450266,trained_models/62_3_models_for_future_ensemble/rf_500_depth5_leaf3_BEST.joblib,

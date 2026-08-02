@@ -1,0 +1,4 @@
+model_name,artifact_path
+logreg_l1_c01,trained_models/62_3_models_for_future_ensemble/logreg_l1_c01.joblib
+rf_500_depth5_leaf3,trained_models/62_3_models_for_future_ensemble/rf_500_depth5_leaf3.joblib
+xgb_50_lr0045_depth3,trained_models/62_3_models_for_future_ensemble/xgb_50_lr0045_depth3.joblib

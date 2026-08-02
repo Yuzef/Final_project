@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "61_embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005",
+        "experiment_name": "62_3_models_for_future_ensemble",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -55,8 +55,8 @@ config_dict = {
         "categorical_encoding": {
             "enabled": True,
 
-            "use_embedding": True,
-            "use_one_hot_encoding": False,
+            "use_embedding": False,
+            "use_one_hot_encoding": True,
 
             # Одни и те же категориальные признаки
             # либо кодируем one-hot, либо передаём в Embedding.
@@ -147,26 +147,40 @@ config_dict = {
 
         "models": [
             {
-                "name": "embedding_mlp_h16_relu_adam_cosine_lr8e-4_bs32_ls005",
+                "name": "logreg_l1_c01",
                 "enabled": True,
-                "type": "pytorch",
+                "type": "logistic_regression",
                 "params": {
-                    "architecture": "embedding_mlp",
-                    "hidden_dim": 16,
-                    "activation": "relu",
-                    "dropout": 0.0,
-                    "output_dim": "${general.num_classes}",
-
-                    "embedding_dims": {
-                        "Embarked": 2,
-                        "Initial": 3
-                    }
+                    "penalty": "l1",
+                    "C": 0.1,
+                    "solver": "liblinear",
+                    "max_iter": 5000,
+                },
+            },
+            {
+                "name": "rf_500_depth5_leaf3",
+                "enabled": True,
+                "type": "random_forest",
+                "params": {
+                    "n_estimators": 500,
+                    "max_depth": 5,
+                    "min_samples_leaf": 3,
+                },
+            },
+            {
+                "name": "xgb_50_lr0045_depth3",
+                "enabled": True,
+                "type": "xgboost",
+                "params": {
+                    "n_estimators": 50,
+                    "learning_rate": 0.045,
+                    "max_depth": 3,
                 },
             },
         ]
     },
     "dl": {
-        "enabled": True,
+        "enabled":False,
     
         "training": {
             "num_epochs": 150,
