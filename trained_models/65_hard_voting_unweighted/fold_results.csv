@@ -1,0 +1,6 @@
+model_name,model_type,fold,params,metric,score
+hard_voting_unweighted,voting_classifier,0,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'voting': 'hard', 'weights': None}",accuracy,0.8248587570621468
+hard_voting_unweighted,voting_classifier,1,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'voting': 'hard', 'weights': None}",accuracy,0.8473684210526315
+hard_voting_unweighted,voting_classifier,2,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'voting': 'hard', 'weights': None}",accuracy,0.8734939759036144
+hard_voting_unweighted,voting_classifier,3,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'voting': 'hard', 'weights': None}",accuracy,0.827027027027027
+hard_voting_unweighted,voting_classifier,4,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'voting': 'hard', 'weights': None}",accuracy,0.7745664739884393

@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "64_probability_average_weighted",
+        "experiment_name": "65_hard_voting_unweighted",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -148,7 +148,7 @@ config_dict = {
         "models": [
             {
                 "name": "logreg_l1_c01",
-                "enabled": True,
+                "enabled": False,
                 "type": "logistic_regression",
                 "params": {
                     "penalty": "l1",
@@ -159,7 +159,7 @@ config_dict = {
             },
             {
                 "name": "rf_500_depth5_leaf3",
-                "enabled": True,
+                "enabled": False,
                 "type": "random_forest",
                 "params": {
                     "n_estimators": 500,
@@ -169,7 +169,7 @@ config_dict = {
             },
             {
                 "name": "xgb_50_lr0045_depth3",
-                "enabled": True,
+                "enabled": False,
                 "type": "xgboost",
                 "params": {
                     "n_estimators": 50,
@@ -179,16 +179,17 @@ config_dict = {
             },
             # ensemble
             {
-                "name": "probability_average_weighted",
+                "name": "hard_voting_unweighted",
                 "enabled": True,
-                "type": "probability_average",
+                "type": "voting_classifier",
                 "params": {
                     "members": [
                         "logreg_l1_c01",
                         "rf_500_depth5_leaf3",
                         "xgb_50_lr0045_depth3",
                     ],
-                    "weights": [1, 3, 2],
+                    "voting": "hard",
+                    "weights": None,
                 },
             },
         ]
@@ -266,7 +267,7 @@ config_dict = {
     },
     "inference": {
         "enabled": True,
-        "model_name": "probability_average_weighted", # если выбрать inference вручную
+        "model_name": "hard_voting_unweighted", # если выбрать inference вручную
                                    # по названию .joblib файла.
         "use_best_model": False, # выберет _BEST .joblib 
         "id_column": "PassengerId",

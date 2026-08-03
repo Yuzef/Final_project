@@ -1,0 +1,2 @@
+model_name,artifact_path
+hard_voting_unweighted,trained_models/65_hard_voting_unweighted/hard_voting_unweighted.joblib

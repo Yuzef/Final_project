@@ -2,7 +2,7 @@ import pandas as pd
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier, VotingClassifier
 
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
@@ -89,6 +89,58 @@ def build_model(model_cfg, cfg, apply_scaling=True):
         params.setdefault("verbosity", 0)
 
         model = XGBClassifier(**params)
+
+    elif model_cfg.type == "voting_classifier":
+        params = dict(model_cfg.params)
+
+        member_names = list(params["members"])
+
+        models_by_name = {
+            candidate_cfg.name: candidate_cfg
+            for candidate_cfg in cfg.modeling.models
+        }
+
+        unknown_members = [
+            member_name
+            for member_name in member_names
+            if member_name not in models_by_name
+        ]
+
+        if unknown_members:
+            raise ValueError(f"Unknown voting members: {unknown_members}")
+        
+        if len(member_names) != len(set(member_names)):
+            raise ValueError(
+                "Voting members must have unique names."
+            )
+        
+        estimators = []
+
+        for member_name in member_names:
+            member_cfg = models_by_name[member_name]
+
+            if member_cfg.type == "pytorch":
+                raise ValueError(
+                    "VotingClassifier supports only "
+                    "sklearn-compatible estimators. "
+                    f"Member '{member_name}' has type 'pytorch'."
+                )
+            
+            member_model = build_model(
+                model_cfg=member_cfg,
+                cfg=cfg,
+                apply_scaling=False
+            )
+
+            estimators.append(
+                (member_name, member_model)
+            )
+
+        model = VotingClassifier(
+            estimators=estimators,
+            voting=model_cfg.params.voting,
+            weights=params.get("weights", None),
+        )
     
     elif model_cfg.type == "probability_average":
         member_names = list(model_cfg.params.members)
