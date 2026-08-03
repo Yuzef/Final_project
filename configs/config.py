@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "62_3_models_for_future_ensemble",
+        "experiment_name": "64_probability_average_weighted",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -177,6 +177,20 @@ config_dict = {
                     "max_depth": 3,
                 },
             },
+            # ensemble
+            {
+                "name": "probability_average_weighted",
+                "enabled": True,
+                "type": "probability_average",
+                "params": {
+                    "members": [
+                        "logreg_l1_c01",
+                        "rf_500_depth5_leaf3",
+                        "xgb_50_lr0045_depth3",
+                    ],
+                    "weights": [1, 3, 2],
+                },
+            },
         ]
     },
     "dl": {
@@ -252,9 +266,9 @@ config_dict = {
     },
     "inference": {
         "enabled": True,
-        "model_name": "logreg_l2", # если выбрать inference вручную
-                                # по названию .joblib файла.
-        "use_best_model": True, # выберет _BEST .joblib 
+        "model_name": "probability_average_weighted", # если выбрать inference вручную
+                                   # по названию .joblib файла.
+        "use_best_model": False, # выберет _BEST .joblib 
         "id_column": "PassengerId",
         "prediction_column": "Survived",
         "submission_dir": "submissions",

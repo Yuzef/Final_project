@@ -1,11 +1,10 @@
-from os import name
 import numpy as np
 
 from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.utils.validation import check_is_fitted
 
 
-class ProbabiliteAveragingClassifier(
+class ProbabilityAveragingClassifier(
     # Обозначает класс как классификатор и добавляет
     # некоторые стандартные возможности классификаторов Scikit-learn.
     ClassifierMixin,
@@ -72,7 +71,7 @@ class ProbabiliteAveragingClassifier(
         self.named_estimators_ = dict(self.estimators_)
 
         # первая пара → модель из этой пары → классы модели → np.array([0, 1])
-        self.classes_ = np.assaray(
+        self.classes_ = np.asarray(
             self.estimators_[0][1].classes_
         )
 
@@ -88,7 +87,7 @@ class ProbabiliteAveragingClassifier(
                     "class order."
                 )
         
-        self.weights_ = self._validate_weight()
+        self.weights_ = self._validate_weights()
 
         # Стандарт sklearn, чтобы можно было допустим создать
         # и сразу же обучить модель.

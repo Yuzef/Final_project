@@ -17,6 +17,7 @@ import joblib
 import torch
 
 from utils.preprocessing import fit_preprocessing, preprocess
+from utils.ensembles import ProbabilityAveragingClassifier
 from utils.pytorch_training import train_pytorch_model
 
 import shutil
@@ -32,9 +33,10 @@ def get_enabled_models(cfg):
         if model_cfg.enabled
     ]
 
-def build_model(model_cfg, cfg):
+def build_model(model_cfg, cfg, apply_scaling=True):
     """
     Создаёт sklearn-модель по настройкам из config.
+    apply_scaling=True Масштабирование вып-ся один раз до ансамбля.
     """
     if model_cfg.type == "logistic_regression":
         params = dict(model_cfg.params)
@@ -87,12 +89,54 @@ def build_model(model_cfg, cfg):
         params.setdefault("verbosity", 0)
 
         model = XGBClassifier(**params)
+    
+    elif model_cfg.type == "probability_average":
+        member_names = list(model_cfg.params.members)
+        
+        models_by_name = {
+            candidate_cfg.name: candidate_cfg
+            for candidate_cfg in cfg.modeling.models
+        }
+
+        unknown_members = [
+            member_name
+            for member_name in member_names
+            if member_name not in models_by_name
+        ]
+
+        if unknown_members:
+            raise ValueError(
+                "Unknown ensemble members: "
+                f"{unknown_members}"
+            )
+        
+        estimators = []
+
+        for member_name in member_names:
+            member_cfg = models_by_name[member_name]
+
+            member_model = build_model(
+                model_cfg=member_cfg,
+                cfg=cfg,
+                apply_scaling=False
+            )
+
+            estimators.append(
+                (member_name, member_model)
+            )
+        
+        weights = model_cfg.params.get("weights", None)
+
+        model = ProbabilityAveragingClassifier(
+            estimators=estimators,
+            weights=weights
+        )
 
     else:
         raise ValueError(f"Unknown model type: {model_cfg.type}")
     
     # Для KNN особенно важно!
-    if cfg.modeling.scale_features:
+    if apply_scaling and cfg.modeling.scale_features:
             model = Pipeline(
                 steps=[
                     ("scaler", StandardScaler()),

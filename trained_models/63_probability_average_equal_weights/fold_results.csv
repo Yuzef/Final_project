@@ -1,0 +1,21 @@
+model_name,model_type,fold,params,metric,score
+logreg_l1_c01,logistic_regression,0,"{'penalty': 'l1', 'C': 0.1, 'solver': 'liblinear', 'max_iter': 5000}",accuracy,0.807909604519774
+rf_500_depth5_leaf3,random_forest,0,"{'n_estimators': 500, 'max_depth': 5, 'min_samples_leaf': 3}",accuracy,0.8305084745762712
+xgb_50_lr0045_depth3,xgboost,0,"{'n_estimators': 50, 'learning_rate': 0.045, 'max_depth': 3}",accuracy,0.8305084745762712
+probability_average_equal,probability_average,0,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'weights': None}",accuracy,0.8248587570621468
+logreg_l1_c01,logistic_regression,1,"{'penalty': 'l1', 'C': 0.1, 'solver': 'liblinear', 'max_iter': 5000}",accuracy,0.8526315789473684
+rf_500_depth5_leaf3,random_forest,1,"{'n_estimators': 500, 'max_depth': 5, 'min_samples_leaf': 3}",accuracy,0.8526315789473684
+xgb_50_lr0045_depth3,xgboost,1,"{'n_estimators': 50, 'learning_rate': 0.045, 'max_depth': 3}",accuracy,0.8473684210526315
+probability_average_equal,probability_average,1,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'weights': None}",accuracy,0.8526315789473684
+logreg_l1_c01,logistic_regression,2,"{'penalty': 'l1', 'C': 0.1, 'solver': 'liblinear', 'max_iter': 5000}",accuracy,0.8554216867469879
+rf_500_depth5_leaf3,random_forest,2,"{'n_estimators': 500, 'max_depth': 5, 'min_samples_leaf': 3}",accuracy,0.8795180722891566
+xgb_50_lr0045_depth3,xgboost,2,"{'n_estimators': 50, 'learning_rate': 0.045, 'max_depth': 3}",accuracy,0.8734939759036144
+probability_average_equal,probability_average,2,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'weights': None}",accuracy,0.8734939759036144
+logreg_l1_c01,logistic_regression,3,"{'penalty': 'l1', 'C': 0.1, 'solver': 'liblinear', 'max_iter': 5000}",accuracy,0.8054054054054054
+rf_500_depth5_leaf3,random_forest,3,"{'n_estimators': 500, 'max_depth': 5, 'min_samples_leaf': 3}",accuracy,0.8432432432432433
+xgb_50_lr0045_depth3,xgboost,3,"{'n_estimators': 50, 'learning_rate': 0.045, 'max_depth': 3}",accuracy,0.827027027027027
+probability_average_equal,probability_average,3,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'weights': None}",accuracy,0.827027027027027
+logreg_l1_c01,logistic_regression,4,"{'penalty': 'l1', 'C': 0.1, 'solver': 'liblinear', 'max_iter': 5000}",accuracy,0.7687861271676301
+rf_500_depth5_leaf3,random_forest,4,"{'n_estimators': 500, 'max_depth': 5, 'min_samples_leaf': 3}",accuracy,0.7745664739884393
+xgb_50_lr0045_depth3,xgboost,4,"{'n_estimators': 50, 'learning_rate': 0.045, 'max_depth': 3}",accuracy,0.7687861271676301
+probability_average_equal,probability_average,4,"{'members': ['logreg_l1_c01', 'rf_500_depth5_leaf3', 'xgb_50_lr0045_depth3'], 'weights': None}",accuracy,0.7745664739884393
