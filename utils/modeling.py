@@ -1,8 +1,10 @@
 import pandas as pd
 
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, RidgeClassifier
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.ensemble import RandomForestClassifier, VotingClassifier
+from sklearn.ensemble import (
+    RandomForestClassifier, VotingClassifier, StackingClassifier
+    )
 
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
@@ -89,6 +91,72 @@ def build_model(model_cfg, cfg, apply_scaling=True):
         params.setdefault("verbosity", 0)
 
         model = XGBClassifier(**params)
+    
+    elif model_cfg.type == "ridge_classifier":
+        params = dict(model_cfg.params)
+        params["random_state"] = cfg.general.seed
+
+        model = RidgeClassifier(**params)
+
+    elif model_cfg.type == "stacking_classifier":
+        member_names = list(model_cfg.params.members)
+
+        models_by_name = {
+            candidate_cfg.name: candidate_cfg
+            for candidate_cfg in cfg.modeling.models
+        }
+
+        unknown_members = [
+            member_name
+            for member_name in member_names
+            if member_name not in models_by_name
+        ]
+
+        if unknown_members:
+            raise ValueError(
+                f"Unknown stacking members: {unknown_members}"
+            )
+
+        if len(member_names) != len(set(member_names)):
+            raise ValueError(
+                "Stacking members must have unique names."
+            )
+        
+        estimators = []
+
+        for member_name in member_names:
+            member_cfg = models_by_name[member_name]
+            if member_cfg.type == "pytorch":
+                raise ValueError(
+                "StackingClassifier supports only "
+                "sklearn-compatible estimators."
+                )
+        
+            member_model = build_model(
+                model_cfg=member_cfg,
+                cfg=cfg,
+                apply_scaling=False
+            )
+
+            estimators.append(
+                (member_name, member_model)
+            )
+    
+        final_estimator_cfg = model_cfg.params.final_estimator
+
+        final_estimator = build_model(
+            model_cfg=final_estimator_cfg,
+            cfg=cfg,
+            apply_scaling=False
+        )
+
+        model = StackingClassifier(
+            estimators=estimators,
+            final_estimator=final_estimator,
+            cv=model_cfg.params.cv,
+            stack_method=model_cfg.params.stack_method,
+            passthrough=model_cfg.params.passthrough
+        )
 
     elif model_cfg.type == "voting_classifier":
         params = dict(model_cfg.params)

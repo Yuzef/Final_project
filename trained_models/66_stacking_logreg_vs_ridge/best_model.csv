@@ -1,0 +1,2 @@
+model_name,mean_score,std_score,best_artifact_path,full_train_epochs
+stacking_logreg,0.832925201139936,0.040812019098277544,trained_models/66_stacking_logreg_vs_ridge/stacking_logreg_BEST.joblib,

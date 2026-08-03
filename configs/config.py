@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "65_hard_voting_unweighted",
+        "experiment_name": "66_stacking_logreg_vs_ridge",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -178,18 +178,51 @@ config_dict = {
                 },
             },
             # ensemble
+            # Stacking with LogReg.
             {
-                "name": "hard_voting_unweighted",
+                "name": "stacking_logreg",
                 "enabled": True,
-                "type": "voting_classifier",
+                "type": "stacking_classifier",
                 "params": {
                     "members": [
                         "logreg_l1_c01",
                         "rf_500_depth5_leaf3",
                         "xgb_50_lr0045_depth3",
                     ],
-                    "voting": "hard",
-                    "weights": None,
+                    "final_estimator": {
+                        "type": "logistic_regression",
+                        "params": {
+                            "penalty": "l2",
+                            "C": 1.0,
+                            "solver": "liblinear",
+                            "max_iter": 5000,
+                        },
+                    },
+                    "cv": "${validation.n_splits}",
+                    "stack_method": "predict_proba",
+                    "passthrough": False,
+                },
+            },
+            # Stacking with Ridge.
+            {
+                "name": "stacking_ridge",
+                "enabled": True,
+                "type": "stacking_classifier",
+                "params": {
+                    "members": [
+                        "logreg_l1_c01",
+                        "rf_500_depth5_leaf3",
+                        "xgb_50_lr0045_depth3",
+                    ],
+                    "final_estimator": {
+                        "type": "ridge_classifier",
+                        "params": {
+                            "alpha": 1.0,
+                        },
+                    },
+                    "cv": "${validation.n_splits}",
+                    "stack_method": "predict_proba",
+                    "passthrough": False,
                 },
             },
         ]
@@ -267,9 +300,9 @@ config_dict = {
     },
     "inference": {
         "enabled": True,
-        "model_name": "hard_voting_unweighted", # если выбрать inference вручную
+        "model_name": "stacking_logreg", # если выбрать inference вручную
                                    # по названию .joblib файла.
-        "use_best_model": False, # выберет _BEST .joblib 
+        "use_best_model": True, # выберет _BEST .joblib 
         "id_column": "PassengerId",
         "prediction_column": "Survived",
         "submission_dir": "submissions",

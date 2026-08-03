@@ -1,0 +1,3 @@
+model_name,artifact_path
+stacking_logreg,trained_models/66_stacking_logreg_vs_ridge/stacking_logreg.joblib
+stacking_ridge,trained_models/66_stacking_logreg_vs_ridge/stacking_ridge.joblib
