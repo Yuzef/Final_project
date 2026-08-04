@@ -311,6 +311,22 @@ def prepare_pytorch_features(
     preprocessing_state,
     scale_features,
 ):
+    """
+    Подготавливает признаки для обучения PyTorch-модели.
+
+    Функция разделяет признаки на числовые и категориальные на основании
+    сохранённого ``preprocessing_state``.
+
+    При использовании one-hot encoding все итоговые признаки считаются
+    числовыми. При использовании embeddings категориальные колонки
+    сохраняются отдельно как индексы категорий и не масштабируются.
+
+    Если ``scale_features=True``, ``StandardScaler`` обучается только
+    на числовых колонках train-выборки. Для validation используется уже
+    обученный на train scaler, что предотвращает утечку данных.
+
+    Исходные DataFrame не изменяются: функция работает с их копиями.
+    """
     encoding_type = preprocessing_state.get(
         "categorical_encoding_type"
     )

@@ -151,6 +151,19 @@ def train_pytorch_model(
     y_valid=None,
     num_epochs=None,
 ):
+    """
+    Создаёт и обучает PyTorch-модель для классификации пассажиров.
+
+    Функция поддерживает две архитектуры:
+
+    - ``mlp`` — обычная MLP, получающая числовые и one-hot признаки;
+    - ``embedding_mlp`` — MLP с отдельными ``nn.Embedding``-слоями
+      для категориальных признаков.
+
+    Если переданы ``X_valid`` и ``y_valid``, после обучения в модель
+    загружается состояние лучшей validation-эпохи. При обучении без
+    validation возвращается состояние модели после последней эпохи.
+    """
     set_random_seed(seed) 
     device = resolve_device(dl_cfg.training.device)
 

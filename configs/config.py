@@ -2,7 +2,7 @@ from omegaconf import OmegaConf
 
 config_dict = {
     'general': {
-        "experiment_name": "66_stacking_logreg_vs_ridge",
+        "experiment_name": "rf_st_gr_kfold_depth_leaf_search_100",
         "seed": 0xFACED,
         "num_classes": 2 
     },
@@ -138,91 +138,27 @@ config_dict = {
         # Приведение всех числовых признаков к одному масштабу.
         # StandardScaler(): x_scaled = (x - mean) / std
         # LogReg - True, KNN - True, RandomForest - False, Boosting - False
-        "scale_features": True, # True для DL, False для бустингов.
+        "scale_features": False, # True для DL, False для бустингов.
         # Использовать все доступные ядра процессора "-1".
         #n_jobs=6 — использовать ровно 6 ядер.
         "n_jobs": 6,
 
         "models": [
             {
-                "name": "logreg_l1_c01",
-                "enabled": False,
-                "type": "logistic_regression",
-                "params": {
-                    "penalty": "l1",
-                    "C": 0.1,
-                    "solver": "liblinear",
-                    "max_iter": 5000,
-                },
-            },
-            {
-                "name": "rf_500_depth5_leaf3",
-                "enabled": False,
+                "name": f"rf_100_depth_{depth}_leaf_{leaf}",
+                "enabled": True,
                 "type": "random_forest",
                 "params": {
-                    "n_estimators": 500,
-                    "max_depth": 5,
-                    "min_samples_leaf": 3,
+                    "n_estimators": 100,
+                    "max_depth": depth,
+                    "min_samples_split": 2,
+                    "min_samples_leaf": leaf,
+                    "max_features": "sqrt",
+                    "bootstrap": True,
                 },
-            },
-            {
-                "name": "xgb_50_lr0045_depth3",
-                "enabled": False,
-                "type": "xgboost",
-                "params": {
-                    "n_estimators": 50,
-                    "learning_rate": 0.045,
-                    "max_depth": 3,
-                },
-            },
-            # ensemble
-            # Stacking with LogReg.
-            {
-                "name": "stacking_logreg",
-                "enabled": True,
-                "type": "stacking_classifier",
-                "params": {
-                    "members": [
-                        "logreg_l1_c01",
-                        "rf_500_depth5_leaf3",
-                        "xgb_50_lr0045_depth3",
-                    ],
-                    "final_estimator": {
-                        "type": "logistic_regression",
-                        "params": {
-                            "penalty": "l2",
-                            "C": 1.0,
-                            "solver": "liblinear",
-                            "max_iter": 5000,
-                        },
-                    },
-                    "cv": "${validation.n_splits}",
-                    "stack_method": "predict_proba",
-                    "passthrough": False,
-                },
-            },
-            # Stacking with Ridge.
-            {
-                "name": "stacking_ridge",
-                "enabled": True,
-                "type": "stacking_classifier",
-                "params": {
-                    "members": [
-                        "logreg_l1_c01",
-                        "rf_500_depth5_leaf3",
-                        "xgb_50_lr0045_depth3",
-                    ],
-                    "final_estimator": {
-                        "type": "ridge_classifier",
-                        "params": {
-                            "alpha": 1.0,
-                        },
-                    },
-                    "cv": "${validation.n_splits}",
-                    "stack_method": "predict_proba",
-                    "passthrough": False,
-                },
-            },
+            }
+            for depth in range(4, 8)
+            for leaf in range(1, 5)
         ]
     },
     "dl": {
@@ -296,8 +232,8 @@ config_dict = {
     },
     "inference": {
         "enabled": True,
-        "model_name": "stacking_logreg", # если выбрать inference вручную
-                                   # по названию .joblib файла.
+        "model_name": "rf_100_depth_5_leaf_3",  # если выбрать inference вручную
+                                                # по названию .joblib файла.
         "use_best_model": True, # выберет _BEST .joblib 
         "id_column": "PassengerId",
         "prediction_column": "Survived",
