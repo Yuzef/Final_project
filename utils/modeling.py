@@ -777,6 +777,16 @@ def save_best_model_copy(artifact_paths, best_model_info):
     best_model_name = best_model_info["model_name"]
     source_path = artifact_paths[best_model_name]
 
+    # Удаляем файлы сделанные при таком же эксперименте ранее.
+    # Очищаем папку эксперимента при повторном запуске.
+    experiment_dir = source_path.parent
+
+    for old_best_path in experiment_dir.glob("*BEST.joblib"):
+        old_best_path.unlink()
+
+    for old_best_checkpoint_path in experiment_dir.glob("*_BEST.pt"):
+        old_best_checkpoint_path.unlink() 
+
     # Метод with_name() заменяет только имя файла, оставляя папку.
     best_model_path = source_path.with_name(
         # stem — имя файла без расширения

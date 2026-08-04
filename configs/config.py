@@ -13,7 +13,6 @@ config_dict = {
         "plots_dir": "plots",
     },
     "validation": {
-        "enabled": True,
         "strategy": "stratified_group_kfold",  # "stratified_kfold", 
                                                # "stratified_group_kfold"
         "n_splits": 5,
@@ -136,7 +135,6 @@ config_dict = {
         },
     },
     "modeling": {
-        "enabled": True,
         # Приведение всех числовых признаков к одному масштабу.
         # StandardScaler(): x_scaled = (x - mean) / std
         # LogReg - True, KNN - True, RandomForest - False, Boosting - False
@@ -228,8 +226,6 @@ config_dict = {
         ]
     },
     "dl": {
-        "enabled":False,
-    
         "training": {
             "num_epochs": 150,
             "full_train_epochs": "auto", # Берётся лучшее количество epochs,
