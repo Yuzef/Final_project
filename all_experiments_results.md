@@ -173,18 +173,3 @@
 | 66    | Stacking через линейную регрессию и Ridge - базовые модели делают прогнозы, а поверх них обучается ещё одна модель — метамодель.<br><br>Сравнение двух метамоделей:<br>Базовые модели → LogisticRegression<br>Базовые модели → RidgeClassifier<br><br>`stacking_logreg` и `stacking_ridge` дали абсолютно одинаковые классы на всех 891 объектах внешней CV.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 |       |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-### Final Ensemble
-
-| Model       | CV   | Public LB | Private LB |
-| ---------- | ---- | --------- | ---------- |
-| Catboo   t  | 0.97 | 0.98      | 0.93        Ensemble   le  |      |           |                            |      |           |            |
-
-### Processed ideas
-#### Good
-- stratified_kfold стабильнее stratified_group_kfold
-#### Neutral
-- pass
-#### Bad
-- pass
-#### Some experimental ideas I didn't implemented
-- pass
